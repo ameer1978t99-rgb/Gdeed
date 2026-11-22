@@ -9832,7 +9832,7 @@ function buildPrimaryReportPages(students, year, classNum, section, reportNo, pe
   for (let p = 0; p < totalPages; p++) {
     const startIdx = p * PER_PAGE;
     const pageStudents = students.slice(startIdx, startIdx + PER_PAGE);
-    const header = buildPrimaryHeader(year, classNum, section, reportNo, period, mode);
+    const header = buildPrimaryHeader(year, classNum, section, mode);
     const table = buildPrimaryTable(pageStudents, year, classNum, mode, startIdx);
     const footer = buildPrimaryFooter();
     html += `<div class="pr-page">${header}${table}${footer}</div>`;
