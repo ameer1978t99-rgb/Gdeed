@@ -8281,98 +8281,125 @@ function printCA(type) {
   const classNum = document.getElementById('caClass').value;
   const section = document.getElementById('caSection').value;
   const subject = document.getElementById('caSubject').value;
+  const selectedMonth = document.getElementById('caMonth').value; // الشهر المحدد في القائمة
   
   let students = appData.students.filter(s => s.year == year && s.class == classNum && (s.section || DEFAULT_SECTION) === section);
   students.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-  if (students.length === 0) { showToast('⚠️ لا يوجد طلاب في هذه الشعبة', true); return; }
+  if (students.length === 0) { showToast('⚠️ لا يوجد طلاب', true); return; }
 
   const s = appData.schoolSettings || getDefaultSettings();
   const classLabel = getClassLabelArabic(classNum);
   const yearText = `${year}م / ${parseInt(year)+1}م`;
-  const semsToPrint = type === 'annual' ? ['1', '2'] : [sem];
-  const months = ['شهر 1', 'شهر 2', 'شهر 3'];
 
+  // تحديد الأشهر المطلوب طباعتها
+  let monthsToPrint = [];
+  if (type === 'month') {
+    monthsToPrint = [{ month: selectedMonth, sem: sem }];
+  } else if (type === 'semester') {
+    monthsToPrint = ['شهر 1', 'شهر 2', 'شهر 3'].map(m => ({ month: m, sem: sem }));
+  } else if (type === 'annual') {
+    monthsToPrint = [
+      { month: 'شهر 1', sem: '1' }, { month: 'شهر 2', sem: '1' }, { month: 'شهر 3', sem: '1' },
+      { month: 'شهر 1', sem: '2' }, { month: 'شهر 2', sem: '2' }, { month: 'شهر 3', sem: '2' }
+    ];
+  }
+
+  // بناء الرؤوس (3 صفوف)
   let tableHead = '<tr>';
-  tableHead += '<th rowspan="2" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;font-size:10px;">م</th>';
-  tableHead += '<th rowspan="2" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;font-size:11px;">اسم التلميذ/ة</th>';
+  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;">م</th>';
+  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;">اسم التلميذ/ة رباعياً</th>';
   
-  // بناء الرؤوس
-  semsToPrint.forEach(semester => {
-    months.forEach((m) => {
-      tableHead += `<th colspan="13" style="background:#1a4b7a;color:#fff;border:1px solid #000;font-size:10px;">${m} (الفصل ${semester === '1' ? 'الأول' : 'الثاني'})</th>`;
-    });
+  monthsToPrint.forEach(obj => {
+    tableHead += `<th colspan="15" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;">${obj.month} (الفصل ${obj.sem === '1' ? 'الأول' : 'الثاني'})</th>`;
   });
-  tableHead += '<th rowspan="2" style="background:#b8860b;color:#fff;border:1px solid #000;padding:4px;font-size:10px;">إجمالي الأشهر</th>';
-  tableHead += '<th rowspan="2" style="background:#b8860b;color:#fff;border:1px solid #000;padding:4px;font-size:10px;">الإجمالي الكلي</th></tr><tr>';
-  
-  semsToPrint.forEach(() => {
-    months.forEach(() => {
-      tableHead += `
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">شفهي</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">سلوك</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">واجبات</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">ت1</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">ت2</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">ت3</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">ت4</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">ت5</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">ت6</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">ق1</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">ق2</th>
-        <th style="font-size:9px;border:1px solid #000;padding:2px;">ق3</th>
-        <th style="background:#0d2f1f;color:#fff;font-size:9px;border:1px solid #000;padding:2px;">الإجمالي</th>
-      `;
-    });
+  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;">إجمالي الأشهر</th>';
+  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;">الإجمالي الكلي</th>';
+  tableHead += '<th rowspan="3" style="background:#b8860b;color:#fff;border:1px solid #000;padding:4px;">إجمالي أعمال الفصل</th></tr><tr>';
+
+  monthsToPrint.forEach(() => {
+    tableHead += `
+      <th rowspan="2" style="background:#a8d5e8;border:1px solid #000;">شفهي</th>
+      <th rowspan="2" style="background:#a8d5e8;border:1px solid #000;">سلوك</th>
+      <th rowspan="2" style="background:#a8d5e8;border:1px solid #000;">واجبات</th>
+      <th colspan="6" style="background:#c9e3f0;border:1px solid #000;">تدريبات يومية</th>
+      <th rowspan="2" style="background:#fce5d2;border:1px solid #000;font-size:9px;">إجمالي التدريبات<br>اليومية</th>
+      <th colspan="3" style="background:#fce5d2;border:1px solid #000;">تقويمات يومية</th>
+      <th rowspan="2" style="background:#fce5d2;border:1px solid #000;font-size:9px;">إجمالي<br>التقويمات</th>
+      <th rowspan="2" style="background:#c9e3f0;border:1px solid #000;font-size:9px;">إجمالي<br>الشهر</th>
+    `;
+  });
+  tableHead += '</tr><tr>';
+
+  monthsToPrint.forEach(() => {
+    tableHead += `
+      <th style="background:#e8eef7;border:1px solid #000;">1</th><th style="background:#e8eef7;border:1px solid #000;">2</th>
+      <th style="background:#e8eef7;border:1px solid #000;">3</th><th style="background:#e8eef7;border:1px solid #000;">4</th>
+      <th style="background:#e8eef7;border:1px solid #000;">5</th><th style="background:#e8eef7;border:1px solid #000;">6</th>
+      <th style="background:#fce5d2;border:1px solid #000;">ق1</th><th style="background:#fce5d2;border:1px solid #000;">ق2</th><th style="background:#fce5d2;border:1px solid #000;">ق3</th>
+    `;
   });
   tableHead += '</tr>';
 
   let tableBody = '';
   students.forEach((st, idx) => {
-    let row = `<tr><td style="border:1px solid #000;padding:2px;">${idx+1}</td><td style="text-align:right;border:1px solid #000;padding:2px 5px;font-weight:bold;white-space:nowrap;">${st.name}</td>`;
+    let row = `<tr><td>${idx+1}</td><td style="text-align:right;padding-right:6px;font-weight:bold;white-space:nowrap;">${st.name}</td>`;
     let grandTotal = 0;
     
-    semsToPrint.forEach(semester => {
-      months.forEach(m => {
-        const key = getCAKey(year, semester, classNum, section, subject, m);
-        const data = (appData.continuousGrades[key] && appData.continuousGrades[key][st.id]) ? appData.continuousGrades[key][st.id] : {};
-        let monthTotal = 0;
-        
-        CA_FIELDS.forEach(f => {
-          const v = data[f.id] !== undefined ? data[f.id] : '';
-          if (v !== '') monthTotal += parseFloat(v);
-          row += `<td style="border:1px solid #000;padding:2px;font-size:10px;">${v}</td>`;
-        });
-        row += `<td style="background:#f0f8ff;font-weight:bold;border:1px solid #000;padding:2px;font-size:10px;">${monthTotal}</td>`;
-        grandTotal += monthTotal;
-      });
+    monthsToPrint.forEach(obj => {
+      const key = getCAKey(year, obj.sem, classNum, section, subject, obj.month);
+      const data = (appData.continuousGrades[key] && appData.continuousGrades[key][st.id]) ? appData.continuousGrades[key][st.id] : {};
+      
+      let oral = parseFloat(data.oral) || 0;
+      let behavior = parseFloat(data.behavior) || 0;
+      let hw = parseFloat(data.hw) || 0;
+      let d1 = parseFloat(data.d1) || 0, d2 = parseFloat(data.d2) || 0, d3 = parseFloat(data.d3) || 0;
+      let d4 = parseFloat(data.d4) || 0, d5 = parseFloat(data.d5) || 0, d6 = parseFloat(data.d6) || 0;
+      let q1 = parseFloat(data.q1) || 0, q2 = parseFloat(data.q2) || 0, q3 = parseFloat(data.q3) || 0;
+      
+      let sumD = d1+d2+d3+d4+d5+d6;
+      let sumQ = q1+q2+q3;
+      let monthTotal = oral + behavior + hw + sumD + sumQ;
+      grandTotal += monthTotal;
+
+      row += `
+        <td>${data.oral || ''}</td><td>${data.behavior || ''}</td><td>${data.hw || ''}</td>
+        <td>${data.d1 || ''}</td><td>${data.d2 || ''}</td><td>${data.d3 || ''}</td>
+        <td>${data.d4 || ''}</td><td>${data.d5 || ''}</td><td>${data.d6 || ''}</td>
+        <td style="background:#fdf2e9;font-weight:bold;">${sumD || ''}</td>
+        <td>${data.q1 || ''}</td><td>${data.q2 || ''}</td><td>${data.q3 || ''}</td>
+        <td style="background:#fdf2e9;font-weight:bold;">${sumQ || ''}</td>
+        <td style="background:#e3edfb;font-weight:bold;">${monthTotal || ''}</td>
+      `;
     });
     
-    row += `<td style="background:#fff8e1;font-weight:bold;border:1px solid #000;padding:2px;">${grandTotal}</td>`;
-    row += `<td style="background:#fff8e1;font-weight:bold;border:1px solid #000;padding:2px;">${grandTotal}</td></tr>`;
+    const termWork = Math.round(grandTotal / 6) || 0;
+    row += `<td style="background:#fff8e1;font-weight:bold;">${grandTotal || ''}</td>`;
+    row += `<td style="background:#fff8e1;font-weight:bold;">${grandTotal || ''}</td>`;
+    row += `<td style="background:#fde8d7;font-weight:bold;">${termWork || ''}</td></tr>`;
     tableBody += row;
   });
 
   const html = `
     <div class="report-page" style="padding:10px; background:#fff; font-family:'Cairo',sans-serif; color:#000;">
-      <div style="text-align:center; font-weight:bold; margin-bottom:15px;">
+      <div style="text-align:center; font-weight:bold; margin-bottom:10px;">
         <div style="font-size:16px;">سجل التقويم المستمر للعام الدراسي ${yearText}</div>
         <div style="font-size:14px; margin-top:5px;">مدرسة: ${s.name}</div>
       </div>
-      <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; margin-bottom:10px; border-bottom:2px solid #1a4b7a; padding-bottom:5px;">
+      <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; margin-bottom:8px; border-bottom:2px solid #1a4b7a; padding-bottom:5px;">
         <div>الصف: ${classLabel}</div>
         <div>المادة: ${subject}</div>
         <div>الشعبة: ${section}</div>
-        <div>الفصل الدراسي: ${type === 'annual' ? 'الفصلين' : (sem === '1' ? 'الأول' : 'الثاني')}</div>
       </div>
       <div style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; text-align:center; font-size:9px; border:2px solid #000; min-width:${type==='annual' ? '1800px':'1000px'};">
+        <table style="width:100%; border-collapse:collapse; text-align:center; font-size:9px; border:2px solid #000; min-width:${type==='annual'?'1800px':(type==='semester'?'900px':'400px')};">
           <thead>${tableHead}</thead>
           <tbody>${tableBody}</tbody>
         </table>
       </div>
-      <div style="display:flex; justify-content:space-between; margin-top:30px; font-size:12px; font-weight:bold;">
-        <div>معلم المادة: .................................... التوقيع: ................</div>
-        <div>مدير المدرسة: .................................... التوقيع: ................</div>
+      <div style="display:flex; justify-content:space-between; margin-top:25px; font-size:12px; font-weight:bold;">
+        <div>معلم المادة: .................... التوقيع: ................</div>
+        <div>مدير المدرسة: .................... التوقيع: ................</div>
+        <div>الختم: ................</div>
       </div>
     </div>
   `;
@@ -8405,18 +8432,19 @@ async function exportCAExcel() {
   
   let students = appData.students.filter(s => s.year == year && s.class == classNum && (s.section || DEFAULT_SECTION) === section);
   students.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-  if (students.length === 0) { showToast('⚠️ لا يوجد طلاب في هذه الشعبة', true); return; }
+  if (students.length === 0) { showToast('⚠️ لا يوجد طلاب', true); return; }
 
   showToast('⏳ جاري تجهيز ملف الإكسيل...');
   await new Promise(r => setTimeout(r, 50));
 
   const s = appData.schoolSettings || getDefaultSettings();
-  const months = ['شهر 1', 'شهر 2', 'شهر 3'];
-  // نصدّر فصلين دائماً في الإكسيل ليكون شاملاً
-  const semsToPrint = ['1', '2']; 
+  const monthsToPrint = [
+    { month: 'شهر 1', sem: '1' }, { month: 'شهر 2', sem: '1' }, { month: 'شهر 3', sem: '1' },
+    { month: 'شهر 1', sem: '2' }, { month: 'شهر 2', sem: '2' }, { month: 'شهر 3', sem: '2' }
+  ];
   
-  // حساب عدد الأعمدة: 2 (م والاسم) + (3 أشهر * 13 عمود * 2 فصلين) + 2 (الإجماليات)
-  const nCols = 2 + (3 * 13 * 2) + 2;
+  // 2 (م والاسم) + (6 أشهر * 15 عمود) + 3 (الإجماليات)
+  const nCols = 2 + (6 * 15) + 3;
 
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet('التقويم المستمر', {
@@ -8425,26 +8453,22 @@ async function exportCAExcel() {
   ws.views = [{ rightToLeft: true }];
 
   // عرض الأعمدة
-  const colWidths = [5, 25]; // م والاسم
+  const colWidths = [5, 22]; // م والاسم
   for (let i = 0; i < 6; i++) {
-    for (let j = 0; j < 12; j++) colWidths.push(5);
-    colWidths.push(7); // الإجمالي
+    colWidths.push(5,5,5, 4,4,4,4,4,4, 6, 4,4,4, 6, 7); // 15 عمود للشهر
   }
-  colWidths.push(10, 10); // الإجمالي الكلي
+  colWidths.push(9, 9, 9); // الإجماليات الثلاثة
   ws.columns = colWidths.map(w => ({ width: w }));
 
   // الترويسة
-  const classLabel = getClassLabelArabic(classNum);
-  const titleText = `سجل التقويم المستمر للعام الدراسي ${year}م / ${parseInt(year)+1}م`;
-  
   ws.getRow(1).height = 25;
   ws.mergeCells(1, 1, 1, nCols);
-  xlSetCell(ws, ws.getCell(1, 1).address, titleText, { size: 14, bold: true, color: XL_ARGB.primary, border: false });
+  xlSetCell(ws, ws.getCell(1, 1).address, `سجل التقويم المستمر للعام الدراسي ${year}م / ${parseInt(year)+1}م`, { size: 14, bold: true, color: XL_ARGB.primary, border: false });
 
   ws.getRow(2).height = 20;
   ws.mergeCells(2, 1, 2, Math.floor(nCols/2));
   ws.mergeCells(2, Math.floor(nCols/2)+1, 2, nCols);
-  xlSetCell(ws, ws.getCell(2, 1).address, `مدرسة: ${s.name} | الصف: ${classLabel} | الشعبة: ${section}`, { size: 11, bold: true, border: false, alignment: { horizontal: 'center' } });
+  xlSetCell(ws, ws.getCell(2, 1).address, `مدرسة: ${s.name} | الصف: ${getClassLabelArabic(classNum)} | الشعبة: ${section}`, { size: 11, bold: true, border: false, alignment: { horizontal: 'center' } });
   xlSetCell(ws, ws.getCell(2, Math.floor(nCols/2)+1).address, `المادة: ${subject}`, { size: 11, bold: true, border: false, alignment: { horizontal: 'center' } });
 
   // رأس الجدول
@@ -8454,42 +8478,42 @@ async function exportCAExcel() {
   ws.getRow(hRow3).height = 20;
 
   let c = 1;
-  // م والاسم
   ws.mergeCells(hRow1, c, hRow3, c);
-  xlSetCell(ws, ws.getCell(hRow1, c).address, 'م', { size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue });
+  xlSetCell(ws, ws.getCell(hRow1, c).address, 'م', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' });
   c++;
   ws.mergeCells(hRow1, c, hRow3, c);
-  xlSetCell(ws, ws.getCell(hRow1, c).address, 'اسم التلميذ/ة رباعياً', { size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue });
+  xlSetCell(ws, ws.getCell(hRow1, c).address, 'اسم التلميذ/ة رباعياً', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' });
   c++;
 
-  // رؤوس الأشهر
-  semsToPrint.forEach(semester => {
-    months.forEach(m => {
-      ws.mergeCells(hRow1, c, hRow1, c + 12);
-      xlSetCell(ws, ws.getCell(hRow1, c).address, `${m} (الفصل ${semester === '1' ? 'الأول' : 'الثاني'})`, { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A4B7A' });
-      
-      const subHeaders = ['شفهي','سلوك','واجبات','ت1','ت2','ت3','ت4','ت5','ت6','ق1','ق2','ق3','الإجمالي'];
-      subHeaders.forEach((sh, idx) => {
-        xlSetCell(ws, ws.getCell(hRow2, c + idx).address, sh, { size: 9, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' });
-      });
-      
-      // الدرجات القصوى
-      ws.mergeCells(hRow2, c, hRow3, c); // دمج الصفوف للدرجات القصوى
-      const maxVals = [10,10,20,5,5,5,5,5,5,10,10,10];
-      maxVals.forEach((mv, idx) => {
-        xlSetCell(ws, ws.getCell(hRow3, c + idx).address, mv, { size: 9, bold: true, fill: 'FFE8EEF7' });
-      });
-      xlSetCell(ws, ws.getCell(hRow3, c + 12).address, 100, { size: 9, bold: true, fill: 'FFE8EEF7' });
-      c += 13;
-    });
+  monthsToPrint.forEach(obj => {
+    // رأس الشهر
+    ws.mergeCells(hRow1, c, hRow1, c + 14);
+    xlSetCell(ws, ws.getCell(hRow1, c).address, `${obj.month} (الفصل ${obj.sem === '1' ? 'الأول' : 'الثاني'})`, { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' });
+    
+    // الصف الثاني
+    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'شفهي', { size: 9, bold: true, fill: 'FFA8D5E8' }); c++;
+    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'سلوك', { size: 9, bold: true, fill: 'FFA8D5E8' }); c++;
+    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'واجبات', { size: 9, bold: true, fill: 'FFA8D5E8' }); c++;
+    
+    ws.mergeCells(hRow2, c, hRow2, c + 5); xlSetCell(ws, ws.getCell(hRow2, c).address, 'تدريبات يومية', { size: 9, bold: true, fill: 'FFC9E3F0' });
+    for(let i=1; i<=6; i++) { xlSetCell(ws, ws.getCell(hRow3, c+i-1).address, i, { size: 9, bold: true, fill: 'FFE8EEF7' }); }
+    c += 6;
+    
+    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'إجمالي التدريبات', { size: 9, bold: true, fill: 'FFFCE5D2' }); c++;
+    
+    ws.mergeCells(hRow2, c, hRow2, c + 2); xlSetCell(ws, ws.getCell(hRow2, c).address, 'تقويمات يومية', { size: 9, bold: true, fill: 'FFFCE5D2' });
+    xlSetCell(ws, ws.getCell(hRow3, c).address, 'ق1', { size: 9, bold: true, fill: 'FFFCE5D2' }); c++;
+    xlSetCell(ws, ws.getCell(hRow3, c).address, 'ق2', { size: 9, bold: true, fill: 'FFFCE5D2' }); c++;
+    xlSetCell(ws, ws.getCell(hRow3, c).address, 'ق3', { size: 9, bold: true, fill: 'FFFCE5D2' }); c++;
+    
+    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'إجمالي التقويمات', { size: 9, bold: true, fill: 'FFFCE5D2' }); c++;
+    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'إجمالي الشهر', { size: 9, bold: true, fill: 'FFC9E3F0' }); c++;
   });
 
   // الإجماليات
-  ws.mergeCells(hRow1, c, hRow3, c);
-  xlSetCell(ws, ws.getCell(hRow1, c).address, 'إجمالي الأشهر', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FFB8860B' });
-  c++;
-  ws.mergeCells(hRow1, c, hRow3, c);
-  xlSetCell(ws, ws.getCell(hRow1, c).address, 'الإجمالي الكلي', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FFB8860B' });
+  ws.mergeCells(hRow1, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow1, c).address, 'إجمالي الأشهر', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' }); c++;
+  ws.mergeCells(hRow1, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow1, c).address, 'الإجمالي الكلي', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' }); c++;
+  ws.mergeCells(hRow1, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow1, c).address, 'إجمالي أعمال الفصل', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FFB8860B' }); c++;
 
   // البيانات
   let dataRow = 7;
@@ -8498,37 +8522,49 @@ async function exportCAExcel() {
     let cc = 1;
     let grandTotal = 0;
 
-    xlSetCell(ws, ws.getCell(dataRow, cc).address, idx + 1, { size: 10, bold: true });
-    cc++;
-    xlSetCell(ws, ws.getCell(dataRow, cc).address, st.name, { size: 10, bold: true, alignment: { horizontal: 'right' } });
-    cc++;
+    xlSetCell(ws, ws.getCell(dataRow, cc).address, idx + 1, { size: 10, bold: true }); cc++;
+    xlSetCell(ws, ws.getCell(dataRow, cc).address, st.name, { size: 10, bold: true, alignment: { horizontal: 'right' } }); cc++;
 
-    semsToPrint.forEach(semester => {
-      months.forEach(m => {
-        const key = getCAKey(year, semester, classNum, section, subject, m);
-        const data = (appData.continuousGrades[key] && appData.continuousGrades[key][st.id]) ? appData.continuousGrades[key][st.id] : {};
-        let monthTotal = 0;
+    monthsToPrint.forEach(obj => {
+      const key = getCAKey(year, obj.sem, classNum, section, subject, obj.month);
+      const data = (appData.continuousGrades[key] && appData.continuousGrades[key][st.id]) ? appData.continuousGrades[key][st.id] : {};
+      
+      let d1=parseFloat(data.d1)||0, d2=parseFloat(data.d2)||0, d3=parseFloat(data.d3)||0, d4=parseFloat(data.d4)||0, d5=parseFloat(data.d5)||0, d6=parseFloat(data.d6)||0;
+      let q1=parseFloat(data.q1)||0, q2=parseFloat(data.q2)||0, q3=parseFloat(data.q3)||0;
+      let sumD = d1+d2+d3+d4+d5+d6;
+      let sumQ = q1+q2+q3;
+      let monthTotal = (parseFloat(data.oral)||0) + (parseFloat(data.behavior)||0) + (parseFloat(data.hw)||0) + sumD + sumQ;
+      grandTotal += monthTotal;
 
-        CA_FIELDS.forEach(f => {
-          const v = data[f.id] !== undefined ? data[f.id] : '';
-          if (v !== '') monthTotal += parseFloat(v);
-          xlSetCell(ws, ws.getCell(dataRow, cc).address, v, { size: 10 });
-          cc++;
-        });
-        xlSetCell(ws, ws.getCell(dataRow, cc).address, monthTotal, { size: 10, bold: true, fill: 'FFF0F8FF' });
-        grandTotal += monthTotal;
-        cc++;
-      });
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.oral||'', { size: 10 }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.behavior||'', { size: 10 }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.hw||'', { size: 10 }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d1||'', { size: 10 }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d2||'', { size: 10 }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d3||'', { size: 10 }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d4||'', { size: 10 }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d5||'', { size: 10 }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d6||'', { size: 10 }); cc++;
+      
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, sumD||'', { size: 10, bold: true, fill: 'FFFDF2E9' }); cc++;
+      
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.q1||'', { size: 10 }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.q2||'', { size: 10 }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.q3||'', { size: 10 }); cc++;
+      
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, sumQ||'', { size: 10, bold: true, fill: 'FFFDF2E9' }); cc++;
+      xlSetCell(ws, ws.getCell(dataRow, cc).address, monthTotal||'', { size: 10, bold: true, fill: 'FFE3EDFB' }); cc++;
     });
 
-    xlSetCell(ws, ws.getCell(dataRow, cc).address, grandTotal, { size: 10, bold: true, fill: 'FFFFF8E1' });
-    cc++;
-    xlSetCell(ws, ws.getCell(dataRow, cc).address, grandTotal, { size: 10, bold: true, fill: 'FFFFF8E1' });
+    const termWork = Math.round(grandTotal / 6) || 0;
+    xlSetCell(ws, ws.getCell(dataRow, cc).address, grandTotal||'', { size: 10, bold: true, fill: 'FFFFF8E1' }); cc++;
+    xlSetCell(ws, ws.getCell(dataRow, cc).address, grandTotal||'', { size: 10, bold: true, fill: 'FFFFF8E1' }); cc++;
+    xlSetCell(ws, ws.getCell(dataRow, cc).address, termWork||'', { size: 10, bold: true, fill: 'FFFDE8D7' }); cc++;
 
     dataRow++;
   });
 
-  const fileName = `التقويم_المستمر_${classLabel}_${subject}_${year}.xlsx`;
+  const fileName = `التقويم_المستمر_${year}.xlsx`;
   if (await xlSaveWorkbook(wb, fileName)) showToast('📊 تم تصدير الكشف بنجاح');
 }
 
