@@ -8306,36 +8306,36 @@ function printCA(type) {
 
   // بناء الرؤوس (3 صفوف)
   let tableHead = '<tr>';
-  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;">م</th>';
-  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;">اسم التلميذ/ة رباعياً</th>';
+  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;padding:4px;">م</th>';
+  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;padding:4px;">اسم التلميذ/ة رباعياً</th>';
   
   monthsToPrint.forEach(obj => {
-    tableHead += `<th colspan="15" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;">${obj.month} (الفصل ${obj.sem === '1' ? 'الأول' : 'الثاني'})</th>`;
+    tableHead += `<th colspan="15" style="background:#1a3a5c;color:#fff;padding:4px;">${obj.month} (الفصل ${obj.sem === '1' ? 'الأول' : 'الثاني'})</th>`;
   });
-  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;">إجمالي الأشهر</th>';
-  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;border:1px solid #000;padding:4px;">الإجمالي الكلي</th>';
-  tableHead += '<th rowspan="3" style="background:#b8860b;color:#fff;border:1px solid #000;padding:4px;">إجمالي أعمال الفصل</th></tr><tr>';
+  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;padding:4px;">إجمالي الأشهر</th>';
+  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;padding:4px;">الإجمالي الكلي</th>';
+  tableHead += '<th rowspan="3" style="background:#b8860b;color:#fff;padding:4px;">إجمالي أعمال الفصل</th></tr><tr>';
 
   monthsToPrint.forEach(() => {
     tableHead += `
-      <th rowspan="2" style="background:#a8d5e8;border:1px solid #000;">شفهي</th>
-      <th rowspan="2" style="background:#a8d5e8;border:1px solid #000;">سلوك</th>
-      <th rowspan="2" style="background:#a8d5e8;border:1px solid #000;">واجبات</th>
-      <th colspan="6" style="background:#c9e3f0;border:1px solid #000;">تدريبات يومية</th>
-      <th rowspan="2" style="background:#fce5d2;border:1px solid #000;font-size:9px;">إجمالي التدريبات<br>اليومية</th>
-      <th colspan="3" style="background:#fce5d2;border:1px solid #000;">تقويمات يومية</th>
-      <th rowspan="2" style="background:#fce5d2;border:1px solid #000;font-size:9px;">إجمالي<br>التقويمات</th>
-      <th rowspan="2" style="background:#c9e3f0;border:1px solid #000;font-size:9px;">إجمالي<br>الشهر</th>
+      <th rowspan="2" style="background:#a8d5e8;">شفهي</th>
+      <th rowspan="2" style="background:#a8d5e8;">سلوك</th>
+      <th rowspan="2" style="background:#a8d5e8;">واجبات</th>
+      <th colspan="6" style="background:#c9e3f0;">تدريبات يومية</th>
+      <th rowspan="2" style="background:#fce5d2;font-size:9px;">إجمالي التدريبات<br>اليومية</th>
+      <th colspan="3" style="background:#fce5d2;">تقويمات يومية</th>
+      <th rowspan="2" style="background:#fce5d2;font-size:9px;">إجمالي<br>التقويمات</th>
+      <th rowspan="2" style="background:#c9e3f0;font-size:9px;">إجمالي<br>الشهر</th>
     `;
   });
   tableHead += '</tr><tr>';
 
   monthsToPrint.forEach(() => {
     tableHead += `
-      <th style="background:#e8eef7;border:1px solid #000;">1</th><th style="background:#e8eef7;border:1px solid #000;">2</th>
-      <th style="background:#e8eef7;border:1px solid #000;">3</th><th style="background:#e8eef7;border:1px solid #000;">4</th>
-      <th style="background:#e8eef7;border:1px solid #000;">5</th><th style="background:#e8eef7;border:1px solid #000;">6</th>
-      <th style="background:#fce5d2;border:1px solid #000;">ق1</th><th style="background:#fce5d2;border:1px solid #000;">ق2</th><th style="background:#fce5d2;border:1px solid #000;">ق3</th>
+      <th style="background:#e8eef7;">1</th><th style="background:#e8eef7;">2</th>
+      <th style="background:#e8eef7;">3</th><th style="background:#e8eef7;">4</th>
+      <th style="background:#e8eef7;">5</th><th style="background:#e8eef7;">6</th>
+      <th style="background:#fce5d2;">ق1</th><th style="background:#fce5d2;">ق2</th><th style="background:#fce5d2;">ق3</th>
     `;
   });
   tableHead += '</tr>';
@@ -8349,16 +8349,13 @@ function printCA(type) {
       const key = getCAKey(year, obj.sem, classNum, section, subject, obj.month);
       const data = (appData.continuousGrades[key] && appData.continuousGrades[key][st.id]) ? appData.continuousGrades[key][st.id] : {};
       
-      let oral = parseFloat(data.oral) || 0;
-      let behavior = parseFloat(data.behavior) || 0;
-      let hw = parseFloat(data.hw) || 0;
       let d1 = parseFloat(data.d1) || 0, d2 = parseFloat(data.d2) || 0, d3 = parseFloat(data.d3) || 0;
       let d4 = parseFloat(data.d4) || 0, d5 = parseFloat(data.d5) || 0, d6 = parseFloat(data.d6) || 0;
       let q1 = parseFloat(data.q1) || 0, q2 = parseFloat(data.q2) || 0, q3 = parseFloat(data.q3) || 0;
       
       let sumD = d1+d2+d3+d4+d5+d6;
       let sumQ = q1+q2+q3;
-      let monthTotal = oral + behavior + hw + sumD + sumQ;
+      let monthTotal = (parseFloat(data.oral) || 0) + (parseFloat(data.behavior) || 0) + (parseFloat(data.hw) || 0) + sumD + sumQ;
       grandTotal += monthTotal;
 
       row += `
@@ -8391,7 +8388,7 @@ function printCA(type) {
         <div>الشعبة: ${section}</div>
       </div>
       <div style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; text-align:center; font-size:9px; border:2px solid #000; min-width:${type==='annual'?'1800px':(type==='semester'?'900px':'400px')};">
+        <table style="width:100%; border-collapse:collapse; text-align:center; font-size:9px; min-width:${type==='annual'?'1800px':(type==='semester'?'900px':'400px')};">
           <thead>${tableHead}</thead>
           <tbody>${tableBody}</tbody>
         </table>
@@ -8406,11 +8403,17 @@ function printCA(type) {
 
   const win = window.open('', '_blank', 'width=1200,height=800');
   if (!win) { showToast('⚠️ يرجى السماح بالنوافذ', true); return; }
+  
+  // ✅ هنا الحل: أضفنا th, td { border: 1px solid #000 !important; } لإجبار المتصفح على رسم الحدود
   win.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>طباعة التقويم</title><style>
     body{padding:10px; font-family:Arial;} 
     .toolbar{text-align:center; margin-bottom:10px; position:sticky; top:0; background:#fff; z-index:100;} 
     .toolbar button{padding:10px 20px; font-weight:bold; cursor:pointer; margin:0 5px; background:#1a4b7a; color:#fff; border:none; border-radius:5px;}
     .toolbar button.close-btn{background:#6c757d;}
+    
+    /* ✅ السطر السحري الذي يرسم الحدود لكل الخلايا */
+    table, th, td { border: 1px solid #000 !important; } 
+    
     @media print{ .toolbar{display:none;} @page{size: A3 landscape; margin:0.5cm;} *{-webkit-print-color-adjust:exact!important; print-color-adjust:exact!important;} }
   </style></head><body>
     <div class="toolbar">
