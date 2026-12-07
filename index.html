@@ -437,7 +437,6 @@ body.light-mode .grade-sticky-wrapper {
 .menu-btn-2.outline:hover { background: #1a4b7a; color: #fff; }
 .main-footer { text-align: center; color: #5a6b85; font-size: 13px; margin-top: 20px; padding-top: 15px; }
 
-
 /* ═══════════════════════════════════════════════════════════ */
 /* 📱 شريط التنقل السفلي */
 /* ═══════════════════════════════════════════════════════════ */
@@ -1759,7 +1758,6 @@ body.light-mode #summarySchoolType {
   <div class="flex" style="margin-top:12px;gap:8px;">
     <button class="btn btn-success flex-1" style="padding:14px;font-size:15px;" onclick="generatePrimarySemesterReport()">📘 الكشف الفصلي</button>
     <button class="btn btn-warning flex-1" style="padding:14px;font-size:15px;" onclick="generatePrimaryAnnualReport()">📗 الكشف السنوي</button>
-    <button class="btn btn-info" style="width:100%;margin-top:10px;padding:14px;font-size:15px;" onclick="showPage('page-continuous-assessment')">📝 التقويم المستمر</button>
   </div>
   
   <div id="primaryReportContainer" class="final-report-wrapper" style="margin-top:12px;"></div>
@@ -2305,74 +2303,6 @@ body.light-mode #summarySchoolType {
     <div class="flex" style="margin-top:14px;gap:8px;">
       <button class="btn btn-outline flex-1" onclick="closeAddExamModal()">❌ إلغاء</button>
       <button class="btn btn-success flex-1" onclick="saveExamEntry()">💾 حفظ جميع المواد</button>
-    </div>
-  </div>
-</div>
-<!-- CONTINUOUS ASSESSMENT PAGE -->
-<div class="page" id="page-continuous-assessment">
-  <div class="exam-schedule-header">
-    <button onclick="showPage('page-primary-reports')">‹</button>
-    <div class="exam-schedule-title">📝 التقويم المستمر (1-3)</div>
-    <div style="width:40px;"></div>
-  </div>
-
-  <!-- أدوات الاختيار (ثابتة) -->
-  <div class="card" style="border-right-color:#17a2b8; padding:12px; margin-bottom:10px;">
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-      <div>
-        <label style="font-size:11px;color:#7a8ba8;font-weight:bold;">العام</label>
-        <select id="caYear" onchange="loadContinuousAssessment()"></select>
-      </div>
-      <div>
-        <label style="font-size:11px;color:#7a8ba8;font-weight:bold;">الفصل الدراسي</label>
-        <select id="caSemester" onchange="loadContinuousAssessment()">
-          <option value="1">الفصل الأول</option>
-          <option value="2">الفصل الثاني</option>
-        </select>
-      </div>
-      <div>
-        <label style="font-size:11px;color:#7a8ba8;font-weight:bold;">الصف</label>
-        <select id="caClass" onchange="loadContinuousAssessment()">
-          <option value="1">الأول</option><option value="2">الثاني</option><option value="3">الثالث</option>
-        </select>
-      </div>
-      <div>
-        <label style="font-size:11px;color:#7a8ba8;font-weight:bold;">الشعبة</label>
-        <select id="caSection" onchange="loadContinuousAssessment()">
-          <option value="الوحيدة">الوحيدة</option><option value="أ">أ</option>
-          <option value="ب">ب</option><option value="ج">ج</option>
-        </select>
-      </div>
-      <div>
-        <label style="font-size:11px;color:#7a8ba8;font-weight:bold;">المادة</label>
-        <select id="caSubject" onchange="loadContinuousAssessment()"></select>
-      </div>
-      <div>
-        <label style="font-size:11px;color:#7a8ba8;font-weight:bold;">الشهر</label>
-        <select id="caMonth" onchange="loadContinuousAssessment()">
-          <option value="شهر 1">الشهر الأول</option>
-          <option value="شهر 2">الشهر الثاني</option>
-          <option value="شهر 3">الشهر الثالث</option>
-        </select>
-      </div>
-    </div>
-    
-    <div class="flex" style="margin-top:12px;gap:6px;">
-      <button id="caVoiceBtn" class="btn btn-purple flex-1 btn-sm" onclick="toggleCAVoice()">🎤 إدخال صوتي</button>
-    </div>
-  </div>
-
-  <!-- جدول الإدخال -->
-  <div id="caInputContainer" class="final-report-wrapper" style="background:#0f1828; min-height:200px; overflow-x:auto;"></div>
-
-  <!-- أزرار الطباعة -->
-  <div class="card" style="margin-top:10px; border-right-color:#b8860b;">
-    <strong style="color:#eab308; font-size:14px;">🖨️ طباعة الكشوفات</strong>
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:10px;">
-      <button class="btn btn-outline btn-sm" onclick="printCA('month')">📄 كشف شهري</button>
-      <button class="btn btn-outline btn-sm" onclick="printCA('semester')">📑 كشف فصلي</button>
-      <button class="btn btn-outline btn-sm" style="grid-column:1/-1;" onclick="printCA('annual')">📚 كشف نهائي (الفصلين)</button>
-      <button class="btn btn-success btn-sm" style="grid-column:1/-1;" onclick="exportCAExcel()">📊 تصدير Excel</button>
     </div>
   </div>
 </div>
@@ -3244,7 +3174,6 @@ function showPage(id) {
   }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById(id).classList.add('active');
-  if (id === 'page-continuous-assessment') loadContinuousAssessment();
   if (id === 'page-exam-control') initControlPage();
   if (typeof updateBottomNav === 'function') updateBottomNav(id);
   const s = appData.schoolSettings || getDefaultSettings();
@@ -3254,7 +3183,6 @@ function showPage(id) {
     'page-login': '🏫 ' + s.name,
     'page-main': '🏫 ' + s.name,
     'page-settings': '⚙️ الإعدادات',
-    'page-continuous-assessment': '📝 التقويم المستمر',
     'page-analytics': '📈 التحليلات',
     'page-students': '👨‍🎓 إدارة الطلاب',
     'page-grades': '✏️ تحرير الدرجات',
@@ -8052,524 +7980,6 @@ function confirmGradesImport() {
   showToast(`✅ تم استيراد ${saved} درجة في الفصل الدراسي ${semesterLabel}`);
   if (document.getElementById('page-grades').classList.contains('active')) loadGrades();
 }
-// ═══════════════════════════════════════════════════════════
-// 📝 التقويم المستمر (1-3)
-// ═══════════════════════════════════════════════════════════
-if (!appData.continuousGrades) appData.continuousGrades = {};
-
-const CA_FIELDS = [
-  { id: 'oral', label: 'شفهي', max: 10 },
-  { id: 'behavior', label: 'سلوك', max: 10 },
-  { id: 'hw', label: 'واجبات', max: 20 },
-  { id: 'd1', label: 'ت1', max: 5 },
-  { id: 'd2', label: 'ت2', max: 5 },
-  { id: 'd3', label: 'ت3', max: 5 },
-  { id: 'd4', label: 'ت4', max: 5 },
-  { id: 'd5', label: 'ت5', max: 5 },
-  { id: 'd6', label: 'ت6', max: 5 },
-  { id: 'q1', label: 'ق1', max: 10 },
-  { id: 'q2', label: 'ق2', max: 10 },
-  { id: 'q3', label: 'ق3', max: 10 }
-];
-
-function getCAKey(year, sem, classNum, section, subject, month) {
-  return `ca_${year}_${sem}_${classNum}_${section}_${subject}_${month}`;
-}
-
-function loadContinuousAssessment() {
-  const yS = document.getElementById('caYear');
-  if (yS.options.length === 0) {
-    yS.innerHTML = appData.years.map(y => `<option value="${y}">${y}</option>`).join('');
-    if (appData.years.includes('2026')) yS.value = '2026';
-  }
-  
-  const subS = document.getElementById('caSubject');
-  const c = parseInt(document.getElementById('caClass').value);
-  const subs = getSubjectsForClass(c);
-  const curSub = subS.value;
-  subS.innerHTML = subs.map(s => `<option value="${s}">${s}</option>`).join('');
-  if (subs.includes(curSub)) subS.value = curSub;
-
-  const year = yS.value;
-  const sem = document.getElementById('caSemester').value;
-  const section = document.getElementById('caSection').value;
-  const subject = subS.value;
-  const month = document.getElementById('caMonth').value;
-  
-  const container = document.getElementById('caInputContainer');
-  
-  let students = appData.students.filter(s => s.year == year && s.class == c && (s.section || DEFAULT_SECTION) === section);
-  students.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-
-  if (students.length === 0) {
-    container.innerHTML = '<p style="text-align:center;color:#7a8ba8;padding:20px;">لا يوجد طلاب في هذا الفصل</p>';
-    return;
-  }
-
-  const key = getCAKey(year, sem, c, section, subject, month);
-  
-  let html = `<table class="imp-preview-table" style="font-size:10px; text-align:center; min-width:800px;">
-    <thead>
-      <tr>
-        <th rowspan="2" style="width:30px;">م</th>
-        <th rowspan="2" style="min-width:120px; text-align:right;">اسم الطالب</th>
-        <th colspan="3">الدرجات الأساسية</th>
-        <th colspan="6">التدريبات اليومية (30)</th>
-        <th colspan="3">التقويمات (30)</th>
-        <th rowspan="2" style="background:#b8860b;">الإجمالي</th>
-      </tr>
-      <tr>
-        <th>شفهي<br>10</th>
-        <th>سلوك<br>10</th>
-        <th>واجبات<br>20</th>
-        <th>ت1<br>5</th><th>ت2<br>5</th><th>ت3<br>5</th>
-        <th>ت4<br>5</th><th>ت5<br>5</th><th>ت6<br>5</th>
-        <th>ق1<br>10</th><th>ق2<br>10</th><th>ق3<br>10</th>
-      </tr>
-    </thead>
-    <tbody>`;
-
-  students.forEach((st, idx) => {
-    const data = appData.continuousGrades[key] && appData.continuousGrades[key][st.id] ? appData.continuousGrades[key][st.id] : {};
-    let rowTotal = 0;
-    
-    let cells = '';
-    CA_FIELDS.forEach(f => {
-      const val = data[f.id] !== undefined ? data[f.id] : '';
-      if (val !== '') rowTotal += parseFloat(val);
-      cells += `<td><input type="number" min="0" max="${f.max}" value="${val}" 
-        data-student-id="${st.id}" data-field="${f.id}" data-max="${f.max}"
-        onchange="updateCAField(this)" 
-        style="width:100%; border:none; background:transparent; text-align:center; font-weight:bold; padding:4px; color:#e0e6f0;" /></td>`;
-    });
-
-    html += `<tr>
-      <td>${idx + 1}</td>
-      <td style="text-align:right; font-weight:bold; padding-right:6px;">${st.name}</td>
-      ${cells}
-      <td style="background:#fff8e1; color:#b8860b; font-weight:bold; font-size:12px;" id="caTotal_${st.id}">${rowTotal}</td>
-    </tr>`;
-  });
-
-  html += `</tbody></table>`;
-  container.innerHTML = html;
-}
-
-function updateCAField(input) {
-  const sid = parseInt(input.dataset.studentId);
-  const field = input.dataset.field;
-  const max = parseInt(input.dataset.max);
-  let val = input.value.trim() === '' ? '' : parseFloat(input.value);
-  
-  if (val !== '' && (isNaN(val) || val < 0)) { input.value = ''; return; }
-  if (val !== '' && val > max) { 
-    input.value = max; 
-    val = max;
-    playWarningSound(); 
-    showToast(`⚠️ الحد الأقصى ${max}`, true); 
-  }
-  
-  const year = document.getElementById('caYear').value;
-  const sem = document.getElementById('caSemester').value;
-  const c = document.getElementById('caClass').value;
-  const section = document.getElementById('caSection').value;
-  const subject = document.getElementById('caSubject').value;
-  const month = document.getElementById('caMonth').value;
-  const key = getCAKey(year, sem, c, section, subject, month);
-
-  if (!appData.continuousGrades[key]) appData.continuousGrades[key] = {};
-  if (!appData.continuousGrades[key][sid]) appData.continuousGrades[key][sid] = {};
-  
-  appData.continuousGrades[key][sid][field] = val;
-  saveDataSync();
-
-  // تحديث الإجمالي في الصف
-  const rowData = appData.continuousGrades[key][sid];
-  let total = 0;
-  CA_FIELDS.forEach(f => { if (rowData[f.id]) total += parseFloat(rowData[f.id]); });
-  const totCell = document.getElementById(`caTotal_${sid}`);
-  if (totCell) totCell.textContent = total;
-}
-
-// ─── الإدخال الصوتي ───
-let caVoiceActive = false;
-let caRec = null;
-
-function toggleCAVoice() {
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (!SR) { alert('⚠️ المتصفح لا يدعم الإدخال الصوتي'); return; }
-
-  const btn = document.getElementById('caVoiceBtn');
-  
-  if (caVoiceActive) {
-    caVoiceActive = false;
-    if (caRec) { try { caRec.stop(); } catch(e){} }
-    btn.innerHTML = '🎤 إدخال صوتي';
-    btn.style.background = 'linear-gradient(145deg,#6a1b9a,#4a148c)';
-    document.querySelectorAll('#caInputContainer input.voice-active').forEach(el => el.classList.remove('voice-active'));
-    return;
-  }
-
-  caVoiceActive = true;
-  btn.innerHTML = '⏹️ إيقاف الإدخال';
-  btn.style.background = 'linear-gradient(145deg,#b33636,#7a1a1a)';
-  
-  caRec = new SR();
-  caRec.lang = 'ar-SA';
-  caRec.continuous = true;
-  caRec.interimResults = false;
-
-  caRec.onresult = (e) => {
-    if (!caVoiceActive) return;
-    const last = e.results[e.results.length - 1];
-    if (!last.isFinal) return;
-    
-    const text = last[0].transcript;
-    const num = parseArabicNumber(text);
-    
-    // البحث عن الخانة النشطة
-    const activeInput = document.querySelector('#caInputContainer input.voice-active');
-    if (!activeInput) {
-      showToast('👆 اضغط على خانة للبدء', true);
-      return;
-    }
-
-    if (num === null || num < 0 || num > parseInt(activeInput.dataset.max)) {
-      playVoiceError();
-      return;
-    }
-
-    activeInput.value = num;
-    activeInput.style.color = '#4ade80';
-    setTimeout(() => activeInput.style.color = '#e0e6f0', 500);
-    updateCAField(activeInput);
-    playVoiceSuccess();
-
-    // الانتقال للخانة التالية
-    const allInputs = Array.from(document.querySelectorAll('#caInputContainer input[data-student-id]'));
-    const idx = allInputs.indexOf(activeInput);
-    if (idx < allInputs.length - 1) {
-      allInputs[idx + 1].focus();
-    } else {
-      toggleCAVoice(); // انتهى الجدول
-      showToast('🎉 اكتمل الإدخال');
-    }
-  };
-
-  caRec.onend = () => {
-    if (caVoiceActive) { try { caRec.start(); } catch(e){} }
-  };
-
-  try { caRec.start(); } catch(e) {}
-  showToast('👆 اضغط على أول خانة وابدأ النطق');
-}
-
-document.addEventListener('focusin', (e) => {
-  if (!caVoiceActive) return;
-  const inp = e.target;
-  if (!inp.matches || !inp.matches('#caInputContainer input[data-student-id]')) return;
-  document.querySelectorAll('#caInputContainer input.voice-active').forEach(el => el.classList.remove('voice-active'));
-  inp.classList.add('voice-active');
-});
-// ═══════════════════════════════════════════════════════════
-// 🖨️ الطباعة والتصدير للتقويم المستمر
-// ═══════════════════════════════════════════════════════════
-
-function printCA(type) {
-  const year = document.getElementById('caYear').value;
-  const sem = document.getElementById('caSemester').value;
-  const classNum = document.getElementById('caClass').value;
-  const section = document.getElementById('caSection').value;
-  const subject = document.getElementById('caSubject').value;
-  const selectedMonth = document.getElementById('caMonth').value; // الشهر المحدد في القائمة
-  
-  let students = appData.students.filter(s => s.year == year && s.class == classNum && (s.section || DEFAULT_SECTION) === section);
-  students.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-  if (students.length === 0) { showToast('⚠️ لا يوجد طلاب', true); return; }
-
-  const s = appData.schoolSettings || getDefaultSettings();
-  const classLabel = getClassLabelArabic(classNum);
-  const yearText = `${year}م / ${parseInt(year)+1}م`;
-
-  // تحديد الأشهر المطلوب طباعتها
-  let monthsToPrint = [];
-  if (type === 'month') {
-    monthsToPrint = [{ month: selectedMonth, sem: sem }];
-  } else if (type === 'semester') {
-    monthsToPrint = ['شهر 1', 'شهر 2', 'شهر 3'].map(m => ({ month: m, sem: sem }));
-  } else if (type === 'annual') {
-    monthsToPrint = [
-      { month: 'شهر 1', sem: '1' }, { month: 'شهر 2', sem: '1' }, { month: 'شهر 3', sem: '1' },
-      { month: 'شهر 1', sem: '2' }, { month: 'شهر 2', sem: '2' }, { month: 'شهر 3', sem: '2' }
-    ];
-  }
-
-  // بناء الرؤوس (3 صفوف)
-  let tableHead = '<tr>';
-  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;padding:4px;">م</th>';
-  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;padding:4px;">اسم التلميذ/ة رباعياً</th>';
-  
-  monthsToPrint.forEach(obj => {
-    tableHead += `<th colspan="15" style="background:#1a3a5c;color:#fff;padding:4px;">${obj.month} (الفصل ${obj.sem === '1' ? 'الأول' : 'الثاني'})</th>`;
-  });
-  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;padding:4px;">إجمالي الأشهر</th>';
-  tableHead += '<th rowspan="3" style="background:#1a3a5c;color:#fff;padding:4px;">الإجمالي الكلي</th>';
-  tableHead += '<th rowspan="3" style="background:#b8860b;color:#fff;padding:4px;">إجمالي أعمال الفصل</th></tr><tr>';
-
-  monthsToPrint.forEach(() => {
-    tableHead += `
-      <th rowspan="2" style="background:#a8d5e8;">شفهي</th>
-      <th rowspan="2" style="background:#a8d5e8;">سلوك</th>
-      <th rowspan="2" style="background:#a8d5e8;">واجبات</th>
-      <th colspan="6" style="background:#c9e3f0;">تدريبات يومية</th>
-      <th rowspan="2" style="background:#fce5d2;font-size:9px;">إجمالي التدريبات<br>اليومية</th>
-      <th colspan="3" style="background:#fce5d2;">تقويمات يومية</th>
-      <th rowspan="2" style="background:#fce5d2;font-size:9px;">إجمالي<br>التقويمات</th>
-      <th rowspan="2" style="background:#c9e3f0;font-size:9px;">إجمالي<br>الشهر</th>
-    `;
-  });
-  tableHead += '</tr><tr>';
-
-  monthsToPrint.forEach(() => {
-    tableHead += `
-      <th style="background:#e8eef7;">1</th><th style="background:#e8eef7;">2</th>
-      <th style="background:#e8eef7;">3</th><th style="background:#e8eef7;">4</th>
-      <th style="background:#e8eef7;">5</th><th style="background:#e8eef7;">6</th>
-      <th style="background:#fce5d2;">ق1</th><th style="background:#fce5d2;">ق2</th><th style="background:#fce5d2;">ق3</th>
-    `;
-  });
-  tableHead += '</tr>';
-
-  let tableBody = '';
-  students.forEach((st, idx) => {
-    let row = `<tr><td>${idx+1}</td><td style="text-align:right;padding-right:6px;font-weight:bold;white-space:nowrap;">${st.name}</td>`;
-    let grandTotal = 0;
-    
-    monthsToPrint.forEach(obj => {
-      const key = getCAKey(year, obj.sem, classNum, section, subject, obj.month);
-      const data = (appData.continuousGrades[key] && appData.continuousGrades[key][st.id]) ? appData.continuousGrades[key][st.id] : {};
-      
-      let d1 = parseFloat(data.d1) || 0, d2 = parseFloat(data.d2) || 0, d3 = parseFloat(data.d3) || 0;
-      let d4 = parseFloat(data.d4) || 0, d5 = parseFloat(data.d5) || 0, d6 = parseFloat(data.d6) || 0;
-      let q1 = parseFloat(data.q1) || 0, q2 = parseFloat(data.q2) || 0, q3 = parseFloat(data.q3) || 0;
-      
-      let sumD = d1+d2+d3+d4+d5+d6;
-      let sumQ = q1+q2+q3;
-      let monthTotal = (parseFloat(data.oral) || 0) + (parseFloat(data.behavior) || 0) + (parseFloat(data.hw) || 0) + sumD + sumQ;
-      grandTotal += monthTotal;
-
-      row += `
-        <td>${data.oral || ''}</td><td>${data.behavior || ''}</td><td>${data.hw || ''}</td>
-        <td>${data.d1 || ''}</td><td>${data.d2 || ''}</td><td>${data.d3 || ''}</td>
-        <td>${data.d4 || ''}</td><td>${data.d5 || ''}</td><td>${data.d6 || ''}</td>
-        <td style="background:#fdf2e9;font-weight:bold;">${sumD || ''}</td>
-        <td>${data.q1 || ''}</td><td>${data.q2 || ''}</td><td>${data.q3 || ''}</td>
-        <td style="background:#fdf2e9;font-weight:bold;">${sumQ || ''}</td>
-        <td style="background:#e3edfb;font-weight:bold;">${monthTotal || ''}</td>
-      `;
-    });
-    
-    const termWork = Math.round(grandTotal / 6) || 0;
-    row += `<td style="background:#fff8e1;font-weight:bold;">${grandTotal || ''}</td>`;
-    row += `<td style="background:#fff8e1;font-weight:bold;">${grandTotal || ''}</td>`;
-    row += `<td style="background:#fde8d7;font-weight:bold;">${termWork || ''}</td></tr>`;
-    tableBody += row;
-  });
-
-  const html = `
-    <div class="report-page" style="padding:10px; background:#fff; font-family:'Cairo',sans-serif; color:#000;">
-      <div style="text-align:center; font-weight:bold; margin-bottom:10px;">
-        <div style="font-size:16px;">سجل التقويم المستمر للعام الدراسي ${yearText}</div>
-        <div style="font-size:14px; margin-top:5px;">مدرسة: ${s.name}</div>
-      </div>
-      <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:bold; margin-bottom:8px; border-bottom:2px solid #1a4b7a; padding-bottom:5px;">
-        <div>الصف: ${classLabel}</div>
-        <div>المادة: ${subject}</div>
-        <div>الشعبة: ${section}</div>
-      </div>
-      <div style="overflow-x:auto;">
-        <table style="width:100%; border-collapse:collapse; text-align:center; font-size:9px; min-width:${type==='annual'?'1800px':(type==='semester'?'900px':'400px')};">
-          <thead>${tableHead}</thead>
-          <tbody>${tableBody}</tbody>
-        </table>
-      </div>
-      <div style="display:flex; justify-content:space-between; margin-top:25px; font-size:12px; font-weight:bold;">
-        <div>معلم المادة: .................... التوقيع: ................</div>
-        <div>مدير المدرسة: .................... التوقيع: ................</div>
-        <div>الختم: ................</div>
-      </div>
-    </div>
-  `;
-
-  const win = window.open('', '_blank', 'width=1200,height=800');
-  if (!win) { showToast('⚠️ يرجى السماح بالنوافذ', true); return; }
-  
-  // ✅ هنا الحل: أضفنا th, td { border: 1px solid #000 !important; } لإجبار المتصفح على رسم الحدود
-  win.document.write(`<!DOCTYPE html><html dir="rtl"><head><meta charset="UTF-8"><title>طباعة التقويم</title><style>
-    body{padding:10px; font-family:Arial;} 
-    .toolbar{text-align:center; margin-bottom:10px; position:sticky; top:0; background:#fff; z-index:100;} 
-    .toolbar button{padding:10px 20px; font-weight:bold; cursor:pointer; margin:0 5px; background:#1a4b7a; color:#fff; border:none; border-radius:5px;}
-    .toolbar button.close-btn{background:#6c757d;}
-    
-    /* ✅ السطر السحري الذي يرسم الحدود لكل الخلايا */
-    table, th, td { border: 1px solid #000 !important; } 
-    
-    @media print{ .toolbar{display:none;} @page{size: A3 landscape; margin:0.5cm;} *{-webkit-print-color-adjust:exact!important; print-color-adjust:exact!important;} }
-  </style></head><body>
-    <div class="toolbar">
-      <button onclick="window.print()">🖨️ طباعة / PDF</button>
-      <button class="close-btn" onclick="window.close()">❌ إغلاق</button>
-    </div>
-    ${html}
-  </body></html>`);
-  win.document.close();
-}
-
-// ─── تصدير الإكسل (ExcelJS) ───
-async function exportCAExcel() {
-  const year = document.getElementById('caYear').value;
-  const sem = document.getElementById('caSemester').value;
-  const classNum = document.getElementById('caClass').value;
-  const section = document.getElementById('caSection').value;
-  const subject = document.getElementById('caSubject').value;
-  
-  let students = appData.students.filter(s => s.year == year && s.class == classNum && (s.section || DEFAULT_SECTION) === section);
-  students.sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-  if (students.length === 0) { showToast('⚠️ لا يوجد طلاب', true); return; }
-
-  showToast('⏳ جاري تجهيز ملف الإكسيل...');
-  await new Promise(r => setTimeout(r, 50));
-
-  const s = appData.schoolSettings || getDefaultSettings();
-  const monthsToPrint = [
-    { month: 'شهر 1', sem: '1' }, { month: 'شهر 2', sem: '1' }, { month: 'شهر 3', sem: '1' },
-    { month: 'شهر 1', sem: '2' }, { month: 'شهر 2', sem: '2' }, { month: 'شهر 3', sem: '2' }
-  ];
-  
-  // 2 (م والاسم) + (6 أشهر * 15 عمود) + 3 (الإجماليات)
-  const nCols = 2 + (6 * 15) + 3;
-
-  const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet('التقويم المستمر', {
-    pageSetup: { paperSize: 8, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } // 8 = A3
-  });
-  ws.views = [{ rightToLeft: true }];
-
-  // عرض الأعمدة
-  const colWidths = [5, 22]; // م والاسم
-  for (let i = 0; i < 6; i++) {
-    colWidths.push(5,5,5, 4,4,4,4,4,4, 6, 4,4,4, 6, 7); // 15 عمود للشهر
-  }
-  colWidths.push(9, 9, 9); // الإجماليات الثلاثة
-  ws.columns = colWidths.map(w => ({ width: w }));
-
-  // الترويسة
-  ws.getRow(1).height = 25;
-  ws.mergeCells(1, 1, 1, nCols);
-  xlSetCell(ws, ws.getCell(1, 1).address, `سجل التقويم المستمر للعام الدراسي ${year}م / ${parseInt(year)+1}م`, { size: 14, bold: true, color: XL_ARGB.primary, border: false });
-
-  ws.getRow(2).height = 20;
-  ws.mergeCells(2, 1, 2, Math.floor(nCols/2));
-  ws.mergeCells(2, Math.floor(nCols/2)+1, 2, nCols);
-  xlSetCell(ws, ws.getCell(2, 1).address, `مدرسة: ${s.name} | الصف: ${getClassLabelArabic(classNum)} | الشعبة: ${section}`, { size: 11, bold: true, border: false, alignment: { horizontal: 'center' } });
-  xlSetCell(ws, ws.getCell(2, Math.floor(nCols/2)+1).address, `المادة: ${subject}`, { size: 11, bold: true, border: false, alignment: { horizontal: 'center' } });
-
-  // رأس الجدول
-  const hRow1 = 4, hRow2 = 5, hRow3 = 6;
-  ws.getRow(hRow1).height = 25;
-  ws.getRow(hRow2).height = 30;
-  ws.getRow(hRow3).height = 20;
-
-  let c = 1;
-  ws.mergeCells(hRow1, c, hRow3, c);
-  xlSetCell(ws, ws.getCell(hRow1, c).address, 'م', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' });
-  c++;
-  ws.mergeCells(hRow1, c, hRow3, c);
-  xlSetCell(ws, ws.getCell(hRow1, c).address, 'اسم التلميذ/ة رباعياً', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' });
-  c++;
-
-  monthsToPrint.forEach(obj => {
-    // رأس الشهر
-    ws.mergeCells(hRow1, c, hRow1, c + 14);
-    xlSetCell(ws, ws.getCell(hRow1, c).address, `${obj.month} (الفصل ${obj.sem === '1' ? 'الأول' : 'الثاني'})`, { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' });
-    
-    // الصف الثاني
-    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'شفهي', { size: 9, bold: true, fill: 'FFA8D5E8' }); c++;
-    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'سلوك', { size: 9, bold: true, fill: 'FFA8D5E8' }); c++;
-    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'واجبات', { size: 9, bold: true, fill: 'FFA8D5E8' }); c++;
-    
-    ws.mergeCells(hRow2, c, hRow2, c + 5); xlSetCell(ws, ws.getCell(hRow2, c).address, 'تدريبات يومية', { size: 9, bold: true, fill: 'FFC9E3F0' });
-    for(let i=1; i<=6; i++) { xlSetCell(ws, ws.getCell(hRow3, c+i-1).address, i, { size: 9, bold: true, fill: 'FFE8EEF7' }); }
-    c += 6;
-    
-    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'إجمالي التدريبات', { size: 9, bold: true, fill: 'FFFCE5D2' }); c++;
-    
-    ws.mergeCells(hRow2, c, hRow2, c + 2); xlSetCell(ws, ws.getCell(hRow2, c).address, 'تقويمات يومية', { size: 9, bold: true, fill: 'FFFCE5D2' });
-    xlSetCell(ws, ws.getCell(hRow3, c).address, 'ق1', { size: 9, bold: true, fill: 'FFFCE5D2' }); c++;
-    xlSetCell(ws, ws.getCell(hRow3, c).address, 'ق2', { size: 9, bold: true, fill: 'FFFCE5D2' }); c++;
-    xlSetCell(ws, ws.getCell(hRow3, c).address, 'ق3', { size: 9, bold: true, fill: 'FFFCE5D2' }); c++;
-    
-    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'إجمالي التقويمات', { size: 9, bold: true, fill: 'FFFCE5D2' }); c++;
-    ws.mergeCells(hRow2, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow2, c).address, 'إجمالي الشهر', { size: 9, bold: true, fill: 'FFC9E3F0' }); c++;
-  });
-
-  // الإجماليات
-  ws.mergeCells(hRow1, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow1, c).address, 'إجمالي الأشهر', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' }); c++;
-  ws.mergeCells(hRow1, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow1, c).address, 'الإجمالي الكلي', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FF1A3A5C' }); c++;
-  ws.mergeCells(hRow1, c, hRow3, c); xlSetCell(ws, ws.getCell(hRow1, c).address, 'إجمالي أعمال الفصل', { size: 10, bold: true, color: 'FFFFFFFF', fill: 'FFB8860B' }); c++;
-
-  // البيانات
-  let dataRow = 7;
-  students.forEach((st, idx) => {
-    ws.getRow(dataRow).height = 20;
-    let cc = 1;
-    let grandTotal = 0;
-
-    xlSetCell(ws, ws.getCell(dataRow, cc).address, idx + 1, { size: 10, bold: true }); cc++;
-    xlSetCell(ws, ws.getCell(dataRow, cc).address, st.name, { size: 10, bold: true, alignment: { horizontal: 'right' } }); cc++;
-
-    monthsToPrint.forEach(obj => {
-      const key = getCAKey(year, obj.sem, classNum, section, subject, obj.month);
-      const data = (appData.continuousGrades[key] && appData.continuousGrades[key][st.id]) ? appData.continuousGrades[key][st.id] : {};
-      
-      let d1=parseFloat(data.d1)||0, d2=parseFloat(data.d2)||0, d3=parseFloat(data.d3)||0, d4=parseFloat(data.d4)||0, d5=parseFloat(data.d5)||0, d6=parseFloat(data.d6)||0;
-      let q1=parseFloat(data.q1)||0, q2=parseFloat(data.q2)||0, q3=parseFloat(data.q3)||0;
-      let sumD = d1+d2+d3+d4+d5+d6;
-      let sumQ = q1+q2+q3;
-      let monthTotal = (parseFloat(data.oral)||0) + (parseFloat(data.behavior)||0) + (parseFloat(data.hw)||0) + sumD + sumQ;
-      grandTotal += monthTotal;
-
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.oral||'', { size: 10 }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.behavior||'', { size: 10 }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.hw||'', { size: 10 }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d1||'', { size: 10 }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d2||'', { size: 10 }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d3||'', { size: 10 }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d4||'', { size: 10 }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d5||'', { size: 10 }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.d6||'', { size: 10 }); cc++;
-      
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, sumD||'', { size: 10, bold: true, fill: 'FFFDF2E9' }); cc++;
-      
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.q1||'', { size: 10 }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.q2||'', { size: 10 }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, data.q3||'', { size: 10 }); cc++;
-      
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, sumQ||'', { size: 10, bold: true, fill: 'FFFDF2E9' }); cc++;
-      xlSetCell(ws, ws.getCell(dataRow, cc).address, monthTotal||'', { size: 10, bold: true, fill: 'FFE3EDFB' }); cc++;
-    });
-
-    const termWork = Math.round(grandTotal / 6) || 0;
-    xlSetCell(ws, ws.getCell(dataRow, cc).address, grandTotal||'', { size: 10, bold: true, fill: 'FFFFF8E1' }); cc++;
-    xlSetCell(ws, ws.getCell(dataRow, cc).address, grandTotal||'', { size: 10, bold: true, fill: 'FFFFF8E1' }); cc++;
-    xlSetCell(ws, ws.getCell(dataRow, cc).address, termWork||'', { size: 10, bold: true, fill: 'FFFDE8D7' }); cc++;
-
-    dataRow++;
-  });
-
-  const fileName = `التقويم_المستمر_${year}.xlsx`;
-  if (await xlSaveWorkbook(wb, fileName)) showToast('📊 تم تصدير الكشف بنجاح');
-}
 
 // ═══════════════════════════════════════════════════════════
 // الكشف التلقائي + حفظ الإعدادات
@@ -8987,6 +8397,7 @@ function renderSummaryTable(rows, years, SUBJ) {
       <col style="width:28px;">
       <col style="width:28px;">
       <col style="width:35px;">
+      $ { '<col style="width:24px;">'.repeat(SUBJ.length * 5) }
   <col style="width:50px;"> <!-- المجموع الكلي -->
   <col style="width:50px;"> <!-- المعدل (جديد) -->
   <col style="width:50px;"> <!-- النتيجة -->
@@ -10340,9 +9751,9 @@ function buildPrimaryTable(students, year, classNum, mode, startIndex) {
   h1 += '<th rowspan="2">م</th>';
   h1 += '<th rowspan="2">اسم الطالب</th>';
   h1 += '<th rowspan="2">الجنس</th>';
-  h1 += '<th rowspan="2">المديرية</th>';
-  h1 += '<th rowspan="2">المحافظة</th>';
-  h1 += '<th colspan="3">تاريخ الميلاد</th>';
+h1 += '<th rowspan="2">الجنسية</th>';
+h1 += '<th rowspan="2">محل الميلاد</th>';
+h1 += '<th colspan="3">تاريخ الميلاد</th>';
   
   // المواد
   subjects.forEach(sub => { 
@@ -10402,8 +9813,8 @@ function buildPrimaryTable(students, year, classNum, mode, startIndex) {
       <td>${rowNum}</td>
       <td style="text-align:right;padding:3px 8px;font-weight:bold;">${st.name}</td>
       <td>${st.gender || ''}</td>
-      <td>${s.district || ''}</td>
-      <td>${s.governorate || ''}</td>
+<td>${st.nationality || 'يمني'}</td>
+<td>${st.birthPlace || ''}</td>
       <td>${bd}</td><td>${bm}</td><td>${by}</td>
       ${cells}
       <td style="background:#fff8e1;font-weight:bold;">${totalAll}</td>
@@ -10526,7 +9937,7 @@ async function exportPrimaryReportExcel() {
   
   ws.getRow(currentRow).height = 50;
   let col = 1;
-  const headers = ['م', 'اسم الطالب', 'الجنس', 'المديرية', 'المحافظة', 'اليوم', 'الشهر', 'السنة'];
+  const headers = ['م', 'اسم الطالب', 'الجنس', 'الجنسية', 'محل الميلاد', 'اليوم', 'الشهر', 'السنة'];
   headers.forEach(h => {
     xlSetCell(ws, ws.getCell(currentRow, col).address, h, {size: 9, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue, rotation: 90});
     col++;
@@ -10552,12 +9963,12 @@ async function exportPrimaryReportExcel() {
     c++;
     xlSetCell(ws, ws.getCell(dataRow, c).address, st.name, {size: 9, bold: true, alignment: {horizontal: 'right', vertical: 'middle'}});
     c++;
-    xlSetCell(ws, ws.getCell(dataRow, c).address, st.gender || '', {size: 9});
-    c++;
-    xlSetCell(ws, ws.getCell(dataRow, c).address, s.district || '', {size: 9});
-    c++;
-    xlSetCell(ws, ws.getCell(dataRow, c).address, s.governorate || '', {size: 9});
-    c++;
+    xlSetCell(ws, ws.getCell(dataRow, c).address, st.gender || '', { size: 9 });
+c++;
+xlSetCell(ws, ws.getCell(dataRow, c).address, st.nationality || 'يمني', { size: 9 });
+c++;
+xlSetCell(ws, ws.getCell(dataRow, c).address, st.birthPlace || '', { size: 9 });
+c++;
     xlSetCell(ws, ws.getCell(dataRow, c).address, bd, {size: 9});
     xlSetCell(ws, ws.getCell(dataRow, c + 1).address, bm, {size: 9});
     xlSetCell(ws, ws.getCell(dataRow, c + 2).address, by, {size: 9});
@@ -12434,7 +11845,6 @@ toB64('./cairo-arabic-700-normal.woff2').then(b64 => { _fontBoldB64 = b64; });
     return win;
   };
 })();
-
 // ═══════════════════════════════════════════════════════════
 // تفعيل العمل بدون إنترنت (Service Worker Registration)
 // ═══════════════════════════════════════════════════════════
@@ -12449,7 +11859,6 @@ if ('serviceWorker' in navigator) {
             });
     });
 }
-
 
 // ═══════════════════════════════════════════════════════════
 // التهيئة النهائية
