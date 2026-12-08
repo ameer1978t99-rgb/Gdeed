@@ -1243,6 +1243,15 @@ body.light-mode #summarySchoolType {
 <!-- MAIN -->
 <div class="page" id="page-main">
 <div class="main-title-bar"><span class="school-icon">🏫</span><span id="mainSchoolName">مدرسة أسماء</span></div>
+<div style="text-align: center; margin-bottom: 15px;">
+    <label style="font-size: 12px; color: #7a8ba8; font-weight: bold; margin-left: 8px;">🔤 نوع الخط:</label>
+    <select id="fontFamilySelect" onchange="changeAppFont(this.value)" style="width: auto; display: inline-block; padding: 8px 12px; font-size: 13px; font-weight: bold; background: #16213a; border: 1.5px solid #4a9eff; color: #4a9eff; border-radius: 8px;">
+        <option value="Cairo">خط Cairo (الافتراضي)</option>
+        <option value="Tajawal">خط Tajawal</option>
+        <option value="Tahoma">خط Tahoma</option>
+        <option value="Arial">خط Arial</option>
+    </select>
+</div>
 
 <div class="menu-section">
   <div class="menu-section-title"><span class="icon">📋</span><span class="label">البيانات الأساسية</span><span class="line"></span><span class="count">2</span></div>
@@ -1650,6 +1659,10 @@ body.light-mode #summarySchoolType {
 <label style="display:flex; align-items:center; gap:6px; font-size:13px; flex:1; padding:8px 12px; background:#0d2f1f; border-radius:8px; cursor:pointer; color:#4ade80;">
 <input type="checkbox" id="showFinalPercent" checked onchange="generateFinalReport()" style="width:auto;" />
 📈 إظهار النسبة %
+<label style="display:flex; align-items:center; gap:6px; font-size:13px; flex:1; padding:8px 12px; background:#1a2a3a; border-radius:8px; cursor:pointer; color:#4a9eff;">
+<input type="checkbox" id="showFinalExtraCols" checked onchange="generateFinalReport()" style="width:auto;" />
+👤 إظهار البيانات الشخصية
+</label>
 </label>
 </div>
 <div style="margin:4px 0;">
@@ -3237,6 +3250,7 @@ else { playWarningSound(); showToast('❌ بيانات غير صحيحة'); }
 }
 document.addEventListener('DOMContentLoaded', () => {
       if (typeof initTheme === 'function') initTheme();
+      if (typeof initAppFont === 'function') initAppFont();
       if (typeof updateBottomNav === 'function') updateBottomNav('page-login');
       document.getElementById('password').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
 document.getElementById('username').addEventListener('keydown', (e) => { if (e.key === 'Enter') login(); });
@@ -3253,6 +3267,37 @@ const versionDisplay = document.getElementById('appVersionDisplay');
 if (versionDisplay) versionDisplay.textContent = APP_VERSION;
 updateActivationStatus(); updateLockIcons(); checkUrlHash();
 });
+// ═══════════════════════════════════════════════════════════
+// 🔤 تبديل نوع الخط
+// ═══════════════════════════════════════════════════════════
+const FONT_KEY = 'asmaa_font_family_v1';
+
+function changeAppFont(fontName) {
+  let styleEl = document.getElementById('dynamicFontStyle');
+  if (!styleEl) {
+    styleEl = document.createElement('style');
+    styleEl.id = 'dynamicFontStyle';
+    document.head.appendChild(styleEl);
+  }
+  // استخدام !important لتجاوز أي تنسيقات خطوط ثابتة في الكود
+  styleEl.innerHTML = `
+        body, .final-report-table td, .final-report-table .student-name, .pc-card, .settings-preview, input, select, textarea, button, .modal-box, .report-page, .pr-page { 
+            font-family: '${fontName}', 'Segoe UI', Tahoma, sans-serif !important; 
+        }
+        /* استثناءات للحفاظ على الخطوط الثابتة (مثل معرّف الجهاز) */
+        #deviceIdDisplay, .zoom-display, .pc-field-line-en, .pc-row-en { 
+            font-family: monospace !important; 
+        }
+    `;
+  localStorage.setItem(FONT_KEY, fontName);
+}
+
+function initAppFont() {
+  const saved = localStorage.getItem(FONT_KEY) || 'Cairo';
+  const select = document.getElementById('fontFamilySelect');
+  if (select) select.value = saved;
+  changeAppFont(saved);
+}
 // ═══════════════════════════════════════════════════════════
 // 📱 شريط التنقل السفلي
 // ═══════════════════════════════════════════════════════════
@@ -4641,35 +4686,44 @@ function buildPageFooter(pageIdx, totalPages) {
   return buildSignaturesHTML(false);
 }
 // ✅ بناء رؤوس الكشف النهائي مع الأعمدة الجديدة (الجنس، الجنسية، محل الميلاد، تاريخ الميلاد)
-function buildFinalReportHeaderRows(subjects, isHighClass, showPercent, showRank) {
-    let headerRow = '<tr class="header-row"><th rowspan="2">م</th><th rowspan="2">اسم الطالب رباعياً</th>';
+function buildFinalReportHeaderRows(subjects, isHighClass, showPercent, showRank, showExtraCols) {
+  let headerRow = '<tr class="header-row"><th rowspan="2">م</th><th rowspan="2">اسم الطالب رباعياً</th>';
+  
+  // ✅ إضافة الأعمدة الشخصية فقط إذا كان الخيار مفعلاً
+  if (showExtraCols) {
     headerRow += '<th rowspan="2" class="v-head v-head-tall"><span>الجنس</span></th>';
     headerRow += '<th rowspan="2" class="v-head v-head-tall"><span>الجنسية</span></th>';
     headerRow += '<th rowspan="2" class="v-head v-head-tall"><span>محل الميلاد</span></th>';
     headerRow += '<th colspan="3">تاريخ الميلاد</th>';
-    subjects.forEach(sub => { headerRow += `<th colspan="${isHighClass ? 4 : 3}">${sub}</th>`; });
-    headerRow += `<th rowspan="2">المجموع</th>`;
-    if (showPercent) headerRow += `<th rowspan="2">النسبة %</th>`;
-    headerRow += `<th rowspan="2">النتيجة</th>`;
-    if (showRank) headerRow += `<th rowspan="2">الترتيب</th>`;
-    headerRow += `</tr>`;
-    let subHR = '<tr class="header-row">';
+  }
+  
+  subjects.forEach(sub => { headerRow += `<th colspan="${isHighClass ? 4 : 3}">${sub}</th>`; });
+  headerRow += `<th rowspan="2">المجموع</th>`;
+  if (showPercent) headerRow += `<th rowspan="2">النسبة %</th>`;
+  headerRow += `<th rowspan="2">النتيجة</th>`;
+  if (showRank) headerRow += `<th rowspan="2">الترتيب</th>`;
+  headerRow += `</tr>`;
+  
+  let subHR = '<tr class="header-row">';
+  if (showExtraCols) {
     subHR += `<th class="v-head"><span>اليوم</span></th>`;
     subHR += `<th class="v-head"><span>الشهر</span></th>`;
     subHR += `<th class="v-head"><span>السنة</span></th>`;
-    subjects.forEach(() => {
-        subHR += `<th class="v-head"><span>الفصل الأول</span></th>`;
-        subHR += `<th class="v-head"><span>الفصل الثاني</span></th>`;
-        subHR += `<th class="v-head"><span>المجموع</span></th>`;
-        if (isHighClass) subHR += `<th class="v-head" style="background:#6a1b9a;"><span>20%</span></th>`;
-    });
-    subHR += `</tr>`;
-    return { headerRow, subHR };
+  }
+  subjects.forEach(() => {
+    subHR += `<th class="v-head"><span>الفصل الأول</span></th>`;
+    subHR += `<th class="v-head"><span>الفصل الثاني</span></th>`;
+    subHR += `<th class="v-head"><span>المجموع</span></th>`;
+    if (isHighClass) subHR += `<th class="v-head" style="background:#6a1b9a;"><span>20%</span></th>`;
+  });
+  subHR += `</tr>`;
+  return { headerRow, subHR };
 }
 // ✅ بناء خلايا صف الطالب مع الأعمدة الجديدة
-function buildFinalReportStudentCells(st) {
-    const birth = getBirthParts(st.birth);
-    return `<td>${st.gender || ''}</td><td>${st.nationality || 'يمني'}</td><td>${st.birthPlace || ''}</td><td>${birth.day}</td><td>${birth.month}</td><td>${birth.year}</td>`;
+function buildFinalReportStudentCells(st, showExtraCols) {
+  if (!showExtraCols) return ''; // ✅ إرجاع فارغ إذا تم إخفاء الأعمدة
+  const birth = getBirthParts(st.birth);
+  return `<td>${st.gender || ''}</td><td>${st.nationality || 'يمني'}</td><td>${st.birthPlace || ''}</td><td>${birth.day}</td><td>${birth.month}</td><td>${birth.year}</td>`;
 }
 function generateFinalReport() {
     const yearS = document.getElementById('finalYear');
@@ -4679,6 +4733,10 @@ function generateFinalReport() {
     const sectionFilter = document.getElementById('finalSection').value;
     const showRank = document.getElementById('showFinalRank') ? document.getElementById('showFinalRank').checked : false;
     const showPercent = document.getElementById('showFinalPercent') ? document.getElementById('showFinalPercent').checked : false;
+    
+    // ✅ 1. تعريف المتغير الجديد
+    const showExtraCols = document.getElementById('showFinalExtraCols') ? document.getElementById('showFinalExtraCols').checked : true;
+    
     const orderMode = document.getElementById('finalOrder') ? document.getElementById('finalOrder').value : 'default';
     const isHighClass = classFilter !== 'all' && parseInt(classFilter) >= 7 && parseInt(classFilter) <= 12;
     let students = getStudentsByClass(classFilter, year, sectionFilter);
@@ -4698,11 +4756,13 @@ function generateFinalReport() {
     flatStudents = sortStudentsByMode(flatStudents, orderMode, year, 'final', true);
     
     const subjects = getSubjectsForClass(students[0].class);
-    const { headerRow, subHR } = buildFinalReportHeaderRows(subjects, isHighClass, showPercent, showRank);
+    
+    // ✅ 2. تمرير المتغير لدالة الرؤوس
+    const { headerRow, subHR } = buildFinalReportHeaderRows(subjects, isHighClass, showPercent, showRank, showExtraCols);
+    
     const classLabel = classFilter === 'all' ? 'جميع الصفوف' : getClassLabelArabic(classFilter);
     const extra = sectionFilter === 'all' ? '' : sectionFilter;
 
-    // ✅ تقسيم الطلاب إلى صفحات كل 20 طالب
     const PER_PAGE = 20;
     const pages = [];
     for (let i = 0; i < flatStudents.length; i += PER_PAGE) {
@@ -4740,7 +4800,10 @@ function generateFinalReport() {
                 rankCell = `<td class="${rankClass}">${rankLabel}</td>`;
             }
             const percentCell = showPercent ? `<td style="font-weight:bold;background:#e3edfb;color:${pctColor};">${pct.toFixed(1)}%</td>` : '';
-            const extraCells = buildFinalReportStudentCells(st);
+            
+            // ✅ 3. تمرير المتغير لدالة الخلايا
+            const extraCells = buildFinalReportStudentCells(st, showExtraCols);
+            
             bodyRows += `<tr><td class="num-col">${globalIndex}</td><td class="student-name">${st.name}</td>${extraCells}${cells}<td class="total-all">${totalAll}</td>${percentCell}<td class="${studentPass ? 'pass-cell' : 'fail-cell'}">${studentPass ? 'ناجح' : 'راسب'}</td>${rankCell}</tr>`;
         });
 
@@ -4761,6 +4824,7 @@ function printFinalReport(isPreview) {
     const sectionFilter = document.getElementById('finalSection').value;
     const showRank = document.getElementById('showFinalRank') ? document.getElementById('showFinalRank').checked : false;
     const showPercent = document.getElementById('showFinalPercent') ? document.getElementById('showFinalPercent').checked : false;
+    const showExtraCols = document.getElementById('showFinalExtraCols') ? document.getElementById('showFinalExtraCols').checked : true;
     const orderMode = document.getElementById('finalOrder') ? document.getElementById('finalOrder').value : 'default';
     const isHighClass = classFilter !== 'all' && parseInt(classFilter) >= 7 && parseInt(classFilter) <= 12;
     
@@ -4788,7 +4852,7 @@ function printFinalReport(isPreview) {
     flatStudents = sortStudentsByMode(flatStudents, orderMode, year, 'final', true);
 
     const subjects = getSubjectsForClass(students[0].class);
-    const { headerRow, subHR } = buildFinalReportHeaderRows(subjects, isHighClass, showPercent, showRank);
+    const { headerRow, subHR } = buildFinalReportHeaderRows(subjects, isHighClass, showPercent, showRank, showExtraCols);
     
     const classLabel = classFilter === 'all' ? 'جميع الصفوف' : getClassLabelArabic(classFilter);
     const extra = sectionFilter === 'all' ? '' : sectionFilter;
@@ -4842,7 +4906,7 @@ function printFinalReport(isPreview) {
             }
             
             const percentCell = showPercent ? `<td style="font-weight:bold;background:#e3edfb;color:${pctColor};">${pct.toFixed(1)}%</td>` : '';
-            const extraCells = buildFinalReportStudentCells(st);
+            const extraCells = buildFinalReportStudentCells(st, showExtraCols);
             bodyRows += `<tr><td class="num-col">${globalIndex}</td><td class="student-name">${st.name}</td>${extraCells}${cells}<td class="total-all">${totalAll}</td>${percentCell}<td class="${studentPass ? 'pass-cell' : 'fail-cell'}">${studentPass ? 'ناجح' : 'راسب'}</td>${rankCell}</tr>`;
         });
 
@@ -9751,9 +9815,9 @@ function buildPrimaryTable(students, year, classNum, mode, startIndex) {
   h1 += '<th rowspan="2">م</th>';
   h1 += '<th rowspan="2">اسم الطالب</th>';
   h1 += '<th rowspan="2">الجنس</th>';
-h1 += '<th rowspan="2">الجنسية</th>';
-h1 += '<th rowspan="2">محل الميلاد</th>';
-h1 += '<th colspan="3">تاريخ الميلاد</th>';
+  h1 += '<th rowspan="2">المديرية</th>';
+  h1 += '<th rowspan="2">المحافظة</th>';
+  h1 += '<th colspan="3">تاريخ الميلاد</th>';
   
   // المواد
   subjects.forEach(sub => { 
@@ -9813,8 +9877,8 @@ h1 += '<th colspan="3">تاريخ الميلاد</th>';
       <td>${rowNum}</td>
       <td style="text-align:right;padding:3px 8px;font-weight:bold;">${st.name}</td>
       <td>${st.gender || ''}</td>
-<td>${st.nationality || 'يمني'}</td>
-<td>${st.birthPlace || ''}</td>
+      <td>${s.district || ''}</td>
+      <td>${s.governorate || ''}</td>
       <td>${bd}</td><td>${bm}</td><td>${by}</td>
       ${cells}
       <td style="background:#fff8e1;font-weight:bold;">${totalAll}</td>
@@ -9937,7 +10001,7 @@ async function exportPrimaryReportExcel() {
   
   ws.getRow(currentRow).height = 50;
   let col = 1;
-  const headers = ['م', 'اسم الطالب', 'الجنس', 'الجنسية', 'محل الميلاد', 'اليوم', 'الشهر', 'السنة'];
+  const headers = ['م', 'اسم الطالب', 'الجنس', 'المديرية', 'المحافظة', 'اليوم', 'الشهر', 'السنة'];
   headers.forEach(h => {
     xlSetCell(ws, ws.getCell(currentRow, col).address, h, {size: 9, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue, rotation: 90});
     col++;
@@ -9963,12 +10027,12 @@ async function exportPrimaryReportExcel() {
     c++;
     xlSetCell(ws, ws.getCell(dataRow, c).address, st.name, {size: 9, bold: true, alignment: {horizontal: 'right', vertical: 'middle'}});
     c++;
-    xlSetCell(ws, ws.getCell(dataRow, c).address, st.gender || '', { size: 9 });
-c++;
-xlSetCell(ws, ws.getCell(dataRow, c).address, st.nationality || 'يمني', { size: 9 });
-c++;
-xlSetCell(ws, ws.getCell(dataRow, c).address, st.birthPlace || '', { size: 9 });
-c++;
+    xlSetCell(ws, ws.getCell(dataRow, c).address, st.gender || '', {size: 9});
+    c++;
+    xlSetCell(ws, ws.getCell(dataRow, c).address, s.district || '', {size: 9});
+    c++;
+    xlSetCell(ws, ws.getCell(dataRow, c).address, s.governorate || '', {size: 9});
+    c++;
     xlSetCell(ws, ws.getCell(dataRow, c).address, bd, {size: 9});
     xlSetCell(ws, ws.getCell(dataRow, c + 1).address, bm, {size: 9});
     xlSetCell(ws, ws.getCell(dataRow, c + 2).address, by, {size: 9});
