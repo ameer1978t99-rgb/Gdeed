@@ -9815,9 +9815,9 @@ function buildPrimaryTable(students, year, classNum, mode, startIndex) {
   h1 += '<th rowspan="2">م</th>';
   h1 += '<th rowspan="2">اسم الطالب</th>';
   h1 += '<th rowspan="2">الجنس</th>';
-  h1 += '<th rowspan="2">المديرية</th>';
-  h1 += '<th rowspan="2">المحافظة</th>';
-  h1 += '<th colspan="3">تاريخ الميلاد</th>';
+h1 += '<th rowspan="2">الجنسية</th>';
+h1 += '<th rowspan="2">محل الميلاد</th>';
+h1 += '<th colspan="3">تاريخ الميلاد</th>';
   
   // المواد
   subjects.forEach(sub => { 
@@ -9877,8 +9877,8 @@ function buildPrimaryTable(students, year, classNum, mode, startIndex) {
       <td>${rowNum}</td>
       <td style="text-align:right;padding:3px 8px;font-weight:bold;">${st.name}</td>
       <td>${st.gender || ''}</td>
-      <td>${s.district || ''}</td>
-      <td>${s.governorate || ''}</td>
+<td>${st.nationality || 'يمني'}</td>
+<td>${st.birthPlace || ''}</td>
       <td>${bd}</td><td>${bm}</td><td>${by}</td>
       ${cells}
       <td style="background:#fff8e1;font-weight:bold;">${totalAll}</td>
@@ -10001,7 +10001,7 @@ async function exportPrimaryReportExcel() {
   
   ws.getRow(currentRow).height = 50;
   let col = 1;
-  const headers = ['م', 'اسم الطالب', 'الجنس', 'المديرية', 'المحافظة', 'اليوم', 'الشهر', 'السنة'];
+  const headers = ['م', 'اسم الطالب', 'الجنس', 'الجنسية', 'محل الميلاد', 'اليوم', 'الشهر', 'السنة'];
   headers.forEach(h => {
     xlSetCell(ws, ws.getCell(currentRow, col).address, h, {size: 9, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue, rotation: 90});
     col++;
@@ -10027,12 +10027,12 @@ async function exportPrimaryReportExcel() {
     c++;
     xlSetCell(ws, ws.getCell(dataRow, c).address, st.name, {size: 9, bold: true, alignment: {horizontal: 'right', vertical: 'middle'}});
     c++;
-    xlSetCell(ws, ws.getCell(dataRow, c).address, st.gender || '', {size: 9});
-    c++;
-    xlSetCell(ws, ws.getCell(dataRow, c).address, s.district || '', {size: 9});
-    c++;
-    xlSetCell(ws, ws.getCell(dataRow, c).address, s.governorate || '', {size: 9});
-    c++;
+   xlSetCell(ws, ws.getCell(dataRow, c).address, st.gender || '', { size: 9 });
+c++;
+xlSetCell(ws, ws.getCell(dataRow, c).address, st.nationality || 'يمني', { size: 9 });
+c++;
+xlSetCell(ws, ws.getCell(dataRow, c).address, st.birthPlace || '', { size: 9 });
+c++;
     xlSetCell(ws, ws.getCell(dataRow, c).address, bd, {size: 9});
     xlSetCell(ws, ws.getCell(dataRow, c + 1).address, bm, {size: 9});
     xlSetCell(ws, ws.getCell(dataRow, c + 2).address, by, {size: 9});
