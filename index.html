@@ -11201,7 +11201,10 @@ function printAttendanceList() {
   const dist = window._currentDistribution;
   document.getElementById('hallPrintModal').classList.remove('show');
   
-  if (!dist || !dist.length) { showToast('⚠️ لا توجد بيانات للطباعة', true); return; }
+  if (!dist || !dist.length) {
+    alert('⚠️ لا توجد بيانات — اضغط على زر الطباعة 🖨️ من صفحة القاعات أولاً');
+    return;
+  }
   
   const halls = [...new Set(dist.map(d => d.hallName))];
   const CHUNK_SIZE = 25;
@@ -11209,6 +11212,19 @@ function printAttendanceList() {
   const yearEl = document.getElementById('examsYearSelect');
   const year = yearEl ? yearEl.value : (appData.years[appData.years.length - 1] || '2025');
   const semesterLabel = currentExamSemester === '1' ? 'الأول' : 'الثاني';
+  
+  // ✅ جلب أيام الامتحانات من جدول الاختبارات للفصل الدراسي المحدد
+  const scheduleEntries = (appData.examSchedule || []).filter(e => String(e.year) === String(year) && String(e.semester) === String(currentExamSemester));
+  const uniqueDates = [...new Set(scheduleEntries.map(e => e.date))].sort();
+  
+  // ✅ بناء رؤوس الأعمدة الخاصة بالتواريخ
+  let dateHeaders = '';
+  uniqueDates.forEach(date => {
+    const dateObj = new Date(date + 'T00:00:00');
+    const dayName = dateObj.toLocaleDateString('ar-EG', { weekday: 'long' });
+    const dateStr = date.split('-').slice(1).reverse().join('/'); // تنسيق اليوم/الشهر
+    dateHeaders += `<th style="font-size:10px; padding:2px 1px; word-break:break-word; line-height:1.2; width:auto; min-width:35px;">${dayName}<br><span style="font-size:9px; color:#a8b8d0;">${dateStr}</span></th>`;
+  });
   
   let allPagesHtml = '';
   
@@ -11225,20 +11241,27 @@ function printAttendanceList() {
       let rowsHtml = '';
       chunk.forEach((item, idx) => {
         const globalNum = i + idx + 1;
-        rowsHtml += `<tr>
-          <td style="text-align:center;font-weight:bold;">${globalNum}</td>
-          <td style="text-align:center;font-weight:bold;color:#b33636;font-size:13px;">${item.seatNumber}</td>
-          <td style="text-align:right;padding-right:3mm;font-weight:bold;">${item.student.name}</td>
-          <td style="text-align:center;">${getOrdinal(parseInt(item.student.class))}</td>
-          <td></td>
-          <td></td>
-          <td></td>
-        </tr>`;
+        
+        // ✅ توليد خلايا فارغة لكل يوم امتحان
+        let dateCells = '';
+        uniqueDates.forEach(() => { dateCells += `<td></td>`; });
+        
+        rowsHtml += '<tr>' +
+          '<td style="text-align:center;font-weight:bold;font-size:11px;">' + globalNum + '</td>' +
+          '<td style="text-align:center;font-weight:bold;color:#b33636;font-size:12px;">' + item.seatNumber + '</td>' +
+          '<td style="text-align:right;padding-right:3mm;font-weight:bold;font-size:11px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">' + item.student.name + '</td>' +
+          '<td style="text-align:center;font-size:11px;">' + getOrdinal(parseInt(item.student.class)) + '</td>' +
+          dateCells +
+          '<td style="min-width:40px;"></td>' + // عمود ملاحظات
+          '</tr>';
       });
       
+      // إضافة صفوف فارغة لتثبيت ارتفاع الصفحة
       const emptyRows = CHUNK_SIZE - chunk.length;
       for (let r = 0; r < emptyRows; r++) {
-        rowsHtml += `<tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+        let emptyDateCells = '';
+        uniqueDates.forEach(() => { emptyDateCells += `<td></td>`; });
+        rowsHtml += `<tr><td></td><td></td><td></td><td></td>${emptyDateCells}<td></td></tr>`;
       }
       
       allPagesHtml += `
@@ -11265,16 +11288,15 @@ function printAttendanceList() {
                 <div>التاريخ: ....................</div>
               </div>
             </div>
-            <table class="data-table">
+            <table class="data-table" style="table-layout: auto;">
               <thead>
                 <tr>
-                  <th style="width:6%;">م</th>
-                  <th style="width:12%;">رقم الجلوس</th>
-                  <th style="width:38%;">اسم الطالب</th>
-                  <th style="width:8%;">الصف</th>
-                  <th style="width:10%;">حاضر</th>
-                  <th style="width:10%;">غائب</th>
-                  <th style="width:16%;">ملاحظات</th>
+                  <th style="width:5%; font-size:11px;">م</th>
+                  <th style="width:10%; font-size:11px;">رقم الجلوس</th>
+                  <th style="width:25%; font-size:11px;">اسم الطالب</th>
+                  <th style="width:8%; font-size:11px;">الصف</th>
+                  ${dateHeaders}
+                  <th style="width:auto; font-size:11px;">ملاحظات</th>
                 </tr>
               </thead>
               <tbody>${rowsHtml}</tbody>
@@ -11290,134 +11312,6 @@ function printAttendanceList() {
   });
   
   executeHallPrint(allPagesHtml, 'كشف تحضير الطلاب');
-}
-// الخطوة 1: فتح نافذة اختيار التاريخ
-function printAbsenceReport() {
-  document.getElementById('hallPrintModal').classList.remove('show');
-  
-  const year = document.getElementById('examsYearSelect').value;
-  const semester = currentExamSemester;
-  
-  const scheduleEntries = (appData.examSchedule || []).filter(e =>
-    String(e.year) === String(year) && String(e.semester) === String(semester)
-  );
-  
-  const uniqueDates = [...new Set(scheduleEntries.map(e => e.date))].sort();
-  
-  if (uniqueDates.length === 0) {
-    showToast('⚠️ لا يوجد جدول امتحانات مسجل لطباعة الغياب', true);
-    return;
-  }
-  
-  // تعبئة القائمة المنسدلة بالتواريخ
-  const select = document.getElementById('printAbsenceDateSelect');
-  select.innerHTML = uniqueDates.map(d => {
-    const dateObj = new Date(d + 'T00:00:00');
-    const dayName = dateObj.toLocaleDateString('ar-EG', { weekday: 'long' });
-    return `<option value="${d}">${dayName} (${d})</option>`;
-  }).join('');
-  
-  document.getElementById('printAbsenceDateModal').classList.add('show');
-}
-
-// الخطوة 2: تنفيذ الطباعة بناءً على الاختيار
-function confirmPrintAbsenceDate() {
-  const dateStr = document.getElementById('printAbsenceDateSelect').value;
-  if (!dateStr) return;
-  
-  document.getElementById('printAbsenceDateModal').classList.remove('show');
-  
-  const year = document.getElementById('examsYearSelect').value;
-  const semester = currentExamSemester;
-  
-  const absences = (appData.examAbsences || []).filter(a =>
-    a.date === dateStr &&
-    String(a.year) === String(year) &&
-    String(a.semester) === String(semester)
-  );
-  
-  if (absences.length === 0) {
-    showToast('⚠️ لا يوجد غياب مسجل في هذا اليوم', true);
-    return;
-  }
-  
-  // قراءة اليوم
-  const dateObj = new Date(dateStr + 'T00:00:00');
-  const dayName = dateObj.toLocaleDateString('ar-EG', { weekday: 'long' });
-  
-  // قراءة المواد لهذا اليوم
-  const classesInDate = [...new Set(absences.map(a => parseInt(a.studentClass)))];
-  let subjectsForDate = new Set();
-  const scheduleEntries = (appData.examSchedule || []).filter(e =>
-    String(e.year) === String(year) && String(e.semester) === String(semester) && e.date === dateStr
-  );
-  
-  scheduleEntries.forEach(e => {
-    if (classesInDate.some(c => e.classes.includes(c))) subjectsForDate.add(e.subject);
-  });
-  const subjectName = Array.from(subjectsForDate).join(' - ') || '................';
-  
-  const s = appData.schoolSettings || getDefaultSettings();
-  
-  let html = '<html dir="rtl"><head><meta charset="UTF-8"><title>تقرير غياب يومي</title><style>';
-  html += 'body{font-family:"Cairo",sans-serif;padding:15px;}';
-  html += 'table{width:100%;border-collapse:collapse;text-align:center;margin-top:15px;}';
-  html += 'th,td{border:1.5px solid #000;padding:10px;font-size:14px;}';
-  html += 'th{background:#f0f8ff;color:#1a4b7a;font-weight:bold;}';
-  html += '.header{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1a4b7a;padding-bottom:10px;margin-bottom:15px;}';
-  html += '.center-info{text-align:center;font-weight:bold;font-size:13px;line-height:1.6;}';
-  html += '.title{border:2px solid #1a4b7a;padding:6px;text-align:center;font-weight:bold;font-size:15px;background:#f0f8ff;margin-bottom:5px;}';
-  html += '@media print{@page{size:A4 portrait;margin:1cm;} .no-print{display:none;}}';
-  html += '</style></head><body>';
-  
-  html += `<div class="header">
-    <div style="text-align:right;font-size:12px;font-weight:bold;line-height:1.7;">
-      <div style="color:#1a4b7a;">${s.ministry || 'الجمهورية اليمنية'}</div>
-      <div>${s.ministryBranch || 'وزارة التربية والتعليم'}</div>
-      <div>${s.educationOffice || 'مكتب التربية والتعليم'}</div>
-      <div>إدارة التربية والتعليم / ${s.district || ''}</div>
-      <div>مدرسة: ${s.name || ''}</div>
-    </div>
-    <div class="center-info">
-      <div>بسم الله الرحمن الرحيم</div>
-      ${getEagleLogo(100)}
-    </div>
-    <div style="text-align:left;font-size:12px;font-weight:bold;line-height:1.7;">
-      <div>اليوم: ${dayName}</div>
-      <div>التاريخ: ${dateStr}</div>
-      <div>المادة: ${subjectName}</div>
-      <div>الفترة: ..................</div>
-    </div>
-  </div>`;
-  
-  html += `<div class="title">كشف بأسماء الطلاب الغائبين في امتحانات نهاية الفصل الدراسي ${semester === '1' ? 'الأول' : 'الثاني'}<br>من العام الدراسي ${year}/${parseInt(year)+1}م</div>`;
-  
-  html += '<table><thead><tr><th>م</th><th>رقم الجلوس</th><th>اسم الطالب</th><th>الصف</th><th>القاعة</th><th>اسم المادة</th><th>اسم الملاحظ</th><th>التوقيع</th></tr></thead><tbody>';
-  
-  absences.sort((a, b) => a.seatNumber - b.seatNumber).forEach((a, idx) => {
-    html += `<tr>
-      <td>${idx+1}</td>
-      <td>${a.seatNumber}</td>
-      <td style="text-align:right;font-weight:bold;">${a.studentName}</td>
-      <td>${getOrdinal(parseInt(a.studentClass))}</td>
-      <td>${String(a.hallName || '').replace(/^(ال)?قاعة\s*[:\-–—/]?\s*/i, '').trim() || a.hallName}</td>
-      <td>${subjectName}</td>
-      <td></td>
-      <td></td>
-    </tr>`;
-  });
-  html += '</tbody></table>';
-  
-  html += `<div style="display:flex;justify-content:space-between;margin-top:40px;font-size:13px;font-weight:bold;">
-    <div>مدير المدرسة: ................</div>
-    <div>رئيس الكنترول: ................</div>
-    <div>الملاحظ: ................</div>
-  </div>`;
-  
-  html += '<script>window.onload=function(){window.print();}<\/script></body></html>';
-  const win = window.open('', '_blank');
-  win.document.write(html);
-  win.document.close();
 }
 // ═══════════════════════════════════════════════════════════
 // 📝 قسم تسجيل الغياب
