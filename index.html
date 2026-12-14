@@ -1310,6 +1310,16 @@ body.light-mode #summarySchoolType {
 <div class="logo-preview" id="eagleLogoPreview" style="margin-top:10px;"><p style="color:#5a6b85;font-size:12px;">لا يوجد شعار مرفوع - سيُستخدم الشعار الافتراضي</p></div>
 <div style="margin-top:8px;"><button class="btn btn-outline btn-sm" onclick="removeEagleLogo()">🗑️ حذف الشعار المرفوع</button></div>
 </div>
+<div class="card" style="border-right-color:#4a9eff;">
+  <strong style="color:#4a9eff;">🏫 نوع المدرسة</strong>
+  <p style="font-size:12px;color:#7a8ba8;margin:8px 0;">يؤثر على جنس الطلاب في جميع الشاشات والكشوفات.</p>
+  <label style="font-size:12px;color:#7a8ba8;display:block;margin-bottom:4px;font-weight:bold;">اختر نوع المدرسة *</label>
+  <select id="setSchoolType" style="width:100%;padding:10px;font-size:14px;font-weight:bold;">
+    <option value="mixed">🏫 مختلط (ذكور + إناث)</option>
+    <option value="boys">👦 بنين (ذكور فقط)</option>
+    <option value="girls">👧 بنات (إناث فقط)</option>
+  </select>
+</div>
 <div class="card" style="border-right-color:#b33636;">
 <strong style="color:#b33636;">📌 البيانات الإلزامية</strong>
 <label style="font-size:12px;color:#7a8ba8;display:block;margin-top:10px;margin-bottom:4px;font-weight:bold;">اسم المدرسة *</label>
@@ -2364,6 +2374,8 @@ body.light-mode #summarySchoolType {
 <input type="text" id="editNationality" placeholder="مثال: يمني" value="يمني" />
 <label class="modal-label">الجنس:</label>
 <select id="editGender"><option value="">-- اختر --</option><option value="ذكر">ذكر</option><option value="أنثى">أنثى</option></select>
+<div id="editGenderFixed" style="display:none;padding:10px 14px;background:#0a2340;border-radius:10px;text-align:center;font-weight:bold;color:#4ade80;font-size:14px;border:1.5px solid #4a9eff;margin-top:6px;"></div>
+<div id="addStuGenderFixed" style="display:none;padding:10px 14px;background:#0a2340;border-radius:10px;text-align:center;font-weight:bold;color:#4ade80;font-size:14px;border:1.5px solid #4a9eff;"></div>
 <label class="modal-label">الصف:</label>
 <select id="editClass">
 <option value="1">الصف الأول</option><option value="2">الصف الثاني</option>
@@ -2547,7 +2559,7 @@ function getEagleLogo(maxW) {
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 130" style="width:100%;max-width:${maxW}px;height:auto;display:block;margin:0 auto;"><defs><linearGradient id="gld" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f5d76e"/><stop offset="50%" stop-color="#d4a017"/><stop offset="100%" stop-color="#8b6914"/></linearGradient></defs><ellipse cx="200" cy="95" rx="55" ry="42" fill="#fff" stroke="#8b6914" stroke-width="2"/><clipPath id="sc"><ellipse cx="200" cy="95" rx="53" ry="40"/></clipPath><g clip-path="url(#sc)"><rect x="147" y="55" width="106" height="27" fill="#ce1126"/><rect x="147" y="82" width="106" height="27" fill="#ffffff"/><rect x="147" y="109" width="106" height="27" fill="#000000"/></g><path d="M200,65 Q90,15 5,25 Q55,45 100,52 Q45,25 0,18 Q75,38 140,58 Q90,32 35,10 Q120,32 175,58 Z" fill="url(#gld)" stroke="#5a4409" stroke-width="1"/><path d="M200,65 Q310,15 395,25 Q345,45 300,52 Q355,25 400,18 Q325,38 260,58 Q310,32 365,10 Q280,32 225,58 Z" fill="url(#gld)" stroke="#5a4409" stroke-width="1"/><ellipse cx="200" cy="90" rx="22" ry="34" fill="url(#gld)" stroke="#5a4409" stroke-width="1.2"/><ellipse cx="185" cy="60" rx="14" ry="15" fill="url(#gld)" stroke="#5a4409" stroke-width="1"/><path d="M172,58 L152,63 L172,68 Z" fill="#d4a017" stroke="#5a4409" stroke-width="0.8"/><circle cx="182" cy="56" r="2.3" fill="#000"/><path d="M192,122 L187,140 M200,124 L200,142 M208,122 L213,140" stroke="url(#gld)" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`;
 }
 function getDefaultSettings() {
-return { name: 'مدرسة أسماء', description: 'الأساسية والثانوية', governorate: 'لحج', district: 'القبيطة', ministry: 'الجمهورية اليمنية', ministryBranch: 'وزارة التربية والتعليم', educationOffice: 'مكتب التربية والتعليم', principalName: '', educationDirectorName: '', officeDirectorName: '', examDirectorName: '', customSignatures: [], logo: null, eagleLogo: null, username: 'teacher', password: '123' };
+return { name: 'مدرسة أسماء', description: 'الأساسية والثانوية', governorate: 'لحج', district: 'القبيطة', ministry: 'الجمهورية اليمنية', ministryBranch: 'وزارة التربية والتعليم', educationOffice: 'مكتب التربية والتعليم', principalName: '', educationDirectorName: '', officeDirectorName: '', examDirectorName: '', customSignatures: [], schoolType: 'mixed',logo: null, eagleLogo: null, username: 'teacher', password: '123' };
 }
 function addCustomSignatureField(role = '', name = '') {
   const container = document.getElementById('customSignaturesContainer');
@@ -2933,6 +2945,7 @@ playBeep(900, 0.15, 0); playBeep(700, 0.15, 180); playBeep(900, 0.15, 360);
 // ═══════════════════════════════════════════════════════════
 function loadSettingsUI() {
   const s = appData.schoolSettings || getDefaultSettings();
+  document.getElementById('setSchoolType').value = s.schoolType || 'mixed';
   document.getElementById('setName').value = s.name || '';
   document.getElementById('setGovernorate').value = s.governorate || '';
   document.getElementById('setDistrict').value = s.district || '';
@@ -3029,6 +3042,23 @@ document.querySelectorAll('.custom-signature-row').forEach(row => {
     if (role) customSigs.push({ role, name });
 });
 appData.schoolSettings.customSignatures = customSigs;
+const newSchoolType = document.getElementById('setSchoolType').value || 'mixed';
+appData.schoolSettings.schoolType = newSchoolType;
+
+// ✅ تحديث جنس جميع الطلاب الحاليين إذا كان النوع ليس مختلطاً
+if (newSchoolType === 'boys' || newSchoolType === 'girls') {
+  const targetGender = newSchoolType === 'boys' ? 'ذكر' : 'أنثى';
+  let updated = 0;
+  appData.students.forEach(st => {
+    if (st.gender !== targetGender) {
+      st.gender = targetGender;
+      updated++;
+    }
+  });
+  if (updated > 0) {
+    setTimeout(() => showToast(`✅ تم تحديث جنس ${updated} طالب إلى "${targetGender}"`), 800);
+  }
+}
 
 saveDataSync(); updateSchoolNameEverywhere(); showToast('✅ تم حفظ الإعدادات');
 }
@@ -3038,6 +3068,24 @@ const el = document.getElementById('mainSchoolName');
 if (el) el.textContent = s.name;
 document.getElementById('headerTitle').textContent = '🏫 ' + s.name;
 document.getElementById('loginSubtitle').textContent = s.name;
+}
+// ═══════════════════════════════════════════════════════════
+// 🏫 نوع المدرسة - دوال مساعدة
+// ═══════════════════════════════════════════════════════════
+function getSchoolType() {
+  const s = appData.schoolSettings || getDefaultSettings();
+  return s.schoolType || 'mixed';
+}
+
+function isMixedSchool() {
+  return getSchoolType() === 'mixed';
+}
+
+function getForcedGender() {
+  const t = getSchoolType();
+  if (t === 'boys') return 'ذكر';
+  if (t === 'girls') return 'أنثى';
+  return null; // مختلط = اختيار حر
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -4009,25 +4057,46 @@ renderStudentsList();
 showToast('🔄 تم إعادة تعيين الفلاتر');
 }
 function addStudent() {
-const year = document.getElementById('studentYear').value;
-const classNum = document.getElementById('targetClass').value;
-const section = document.getElementById('targetSection').value;
-const name = prompt('👤 اسم الطالب:');
-if (!name || !name.trim()) return;
-let gender = prompt('الجنس:\n1 - ذكر\n2 - أنثى', '1');
-gender = gender === '1' ? 'ذكر' : (gender === '2' ? 'أنثى' : '');
-const birthPlace = prompt('🏠 محل الميلاد (اختياري):', '') || '';
-const surname = prompt('👨‍👦 اللقب (اختياري):', '') || '';
-const nameEn = prompt('🆎 الاسم بالإنجليزية (اختياري):', '') || '';
-appData.students.push({ id: appData.nextStudentId++, name: name.trim(), surname: surname.trim(), nameEn: nameEn.trim(), class: parseInt(classNum), year: year, birth: '', birthPlace: birthPlace, gender: gender, section: section });
-saveDataSync();
-const importedYears = new Set();
-(appData.students || []).forEach(st => {
-  if (String(st.year) === String(year)) importedYears.add(st.year); // تم استبدال selectedYear بـ year
+  const year = document.getElementById('studentYear').value;
+  const classNum = document.getElementById('targetClass').value;
+  const section = document.getElementById('targetSection').value;
+  const name = prompt('👤 اسم الطالب:');
+  if (!name || !name.trim()) return;
 
-});
-importedYears.forEach(y => recalculateSchoolNumbers(y));
-renderStudentsList();
+  // ✅ تحديد الجنس حسب نوع المدرسة
+  let gender = '';
+  const forcedGender = getForcedGender(); // ذكر / أنثى / null
+  if (forcedGender) {
+    gender = forcedGender;
+  } else {
+    let g = prompt('الجنس:\n1 - ذكر\n2 - أنثى', '1');
+    gender = g === '1' ? 'ذكر' : (g === '2' ? 'أنثى' : '');
+  }
+
+  const birthPlace = prompt('🏠 محل الميلاد (اختياري):', '') || '';
+  const surname = prompt('👨‍👦 اللقب (اختياري):', '') || '';
+  const nameEn = prompt('🆎 الاسم بالإنجليزية (اختياري):', '') || '';
+  
+  appData.students.push({ 
+    id: appData.nextStudentId++, 
+    name: name.trim(), 
+    surname: surname.trim(), 
+    nameEn: nameEn.trim(), 
+    class: parseInt(classNum), 
+    year: year, 
+    birth: '', 
+    birthPlace: birthPlace, 
+    gender: gender, 
+    section: section 
+  });
+  
+  saveDataSync();
+  const importedYears = new Set();
+  (appData.students || []).forEach(st => {
+    if (String(st.year) === String(year)) importedYears.add(st.year);
+  });
+  importedYears.forEach(y => recalculateSchoolNumbers(y));
+  renderStudentsList();
 }
 function deleteStudent(id) {
   if (!confirm('حذف هذا الطالب؟')) return;
@@ -4048,6 +4117,20 @@ document.getElementById('editName').value = student.name;
 document.getElementById('editSurname').value = student.surname || '';
 document.getElementById('editNameEn').value = student.nameEn || '';
 document.getElementById('editGender').value = student.gender || '';
+// ✅ تكييف حقل الجنس حسب نوع المدرسة
+const schoolTypeEdit = getSchoolType();
+const editGenderSel = document.getElementById('editGender');
+const editGenderFixed = document.getElementById('editGenderFixed');
+if (schoolTypeEdit === 'boys' || schoolTypeEdit === 'girls') {
+  editGenderSel.style.display = 'none';
+  editGenderFixed.style.display = 'block';
+  editGenderFixed.textContent = schoolTypeEdit === 'boys' ? '👦 ذكر (مثبت)' : '👧 أنثى (مثبت)';
+  editGenderSel.value = schoolTypeEdit === 'boys' ? 'ذكر' : 'أنثى';
+} else {
+  editGenderSel.style.display = 'block';
+  editGenderFixed.style.display = 'none';
+  editGenderSel.value = student.gender || '';
+}
 document.getElementById('editClass').value = student.class;
 document.getElementById('editSection').value = student.section || DEFAULT_SECTION;
 document.getElementById('editSchoolNumber').value = student.schoolNumber || '';
@@ -4077,7 +4160,8 @@ function saveEditStudent() {
   // ⚠️ لا نعدل schoolNumber يدوياً — يُحسب تلقائياً
   student.seatNumber = document.getElementById('editSeatNumber').value.trim();
   student.nationality = document.getElementById('editNationality').value.trim() || 'يمني';
-  student.gender = document.getElementById('editGender').value;
+  const forcedEdit = getForcedGender();
+student.gender = forcedEdit ? forcedEdit : document.getElementById('editGender').value;
   student.class = parseInt(document.getElementById('editClass').value);
   student.section = document.getElementById('editSection').value;
   student.year = document.getElementById('editYear').value;
@@ -4320,6 +4404,9 @@ function importStudents(event) {
           if (g === 'ذكر' || g.toLowerCase() === 'male') finalGender = 'ذكر';
           else if (g === 'أنثى' || g === 'انثى' || g.toLowerCase() === 'female') finalGender = 'أنثى';
         }
+        // ✅ فرض الجنس حسب نوع المدرسة
+const forcedImportGender = getForcedGender();
+if (forcedImportGender) finalGender = forcedImportGender;
 
         // ─── محل الميلاد ───
         let finalBirthPlace = '';
