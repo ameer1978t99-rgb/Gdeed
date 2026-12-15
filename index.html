@@ -2588,7 +2588,9 @@ const voiceState = {
   currentField: null,
   currentMax: 20,
   restarting: false,
-  lastRestart: 0
+  lastRestart: 0,
+  locked: false, // ✅ جديد
+  lastAdvanceAt: 0 // ✅ جديد
 };
 
 // ─── محوّل الكلام العربي إلى رقم صحيح ───
@@ -2791,19 +2793,52 @@ function startVoiceInput() {
   voiceState.recognition = new SR();
   voiceState.recognition.lang = 'ar-SA';
   voiceState.recognition.continuous = true;
-  voiceState.recognition.interimResults = false;
+  voiceState.recognition.interimResults = true; // ✅ أسرع بكثير
   voiceState.recognition.maxAlternatives = 1;
 
   voiceState.recognition.onstart = () => showVoiceTranscript('🎤 جاري الاستماع...');
 
   voiceState.recognition.onresult = (event) => {
-    if (!voiceState.active) return;
-    const pageGrades = document.getElementById('page-grades');
-    if (!pageGrades || !pageGrades.classList.contains('active')) { stopVoiceInput(); return; }
-    const last = event.results[event.results.length - 1];
-    if (!last.isFinal) return;
-    handleVoiceTranscript(last[0].transcript);
-  };
+  if (!voiceState.active) return;
+  const pageGrades = document.getElementById('page-grades');
+  if (!pageGrades || !pageGrades.classList.contains('active')) { stopVoiceInput(); return; }
+  
+  // ✅ الخانة الحالية تمت الإجابة عليها → تجاهل
+  if (voiceState.locked) return;
+  
+  // ✅ تجاهل بقايا الصوت في اللحظات الأولى بعد الانتقال
+  if (Date.now() - voiceState.lastAdvanceAt < 350) return;
+  
+  const last = event.results[event.results.length - 1];
+  const text = (last[0].transcript || '').trim();
+  if (!text) return;
+  
+  const num = parseArabicNumber(text);
+  
+  if (num === null) {
+    if (last.isFinal) {
+      playVoiceError();
+      showVoiceTranscript(`❌ لم أفهم: "${text}"`);
+    }
+    return;
+  }
+  
+  if (num < 0 || num > voiceState.currentMax) {
+    if (last.isFinal) {
+      playVoiceError();
+      showVoiceTranscript(`❌ ${num} يتجاوز الحد (${voiceState.currentMax})`);
+    }
+    return;
+  }
+  
+  // ✅ رقم صحيح → نفّذه فوراً (حتى لو مؤقتاً)
+  voiceState.locked = true;
+  voiceState.lastAdvanceAt = Date.now();
+  voiceState.lastRestart = 0; // للسماح بإعادة التشغيل فوراً
+  try { voiceState.recognition.abort(); } catch (e) {} // 🧹 تنظيف الصوت المتبقي
+  
+  handleVoiceTranscript(text);
+};
 
   voiceState.recognition.onerror = (event) => {
     if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
@@ -2841,6 +2876,7 @@ function startVoiceInput() {
   }
   const bar = document.getElementById('voiceStatusBar');
   if (bar) bar.classList.add('show');
+  voiceState.locked = false; // ✅ الخانة الجديدة جاهزة
 
   updateVoiceStatusBar();
   if (!voiceState.currentInput) showVoiceTranscript('👆 اضغط على أي خانة الآن');
@@ -2862,6 +2898,8 @@ function stopVoiceInput() {
     btn.innerHTML = '🎤 إدخال صوتي';
     btn.style.background = 'linear-gradient(145deg,#6a1b9a,#4a148c)';
   }
+  voiceState.locked = false;
+voiceState.lastAdvanceAt = 0;
   const bar = document.getElementById('voiceStatusBar');
   if (bar) bar.classList.remove('show');
   showVoiceTranscript('');
