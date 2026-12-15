@@ -2578,7 +2578,7 @@ function getDefaultData() { return { students: [], grades: {}, years: ['2025', '
 let appData = loadData();
 let editingStudentId = null;
 // ═══════════════════════════════════════════════════════════
-// 🎤 الإدخال الصوتي للدرجات
+// 🎤 الإدخال الصوتي للدرجات — النسخة النهائية المستقرة
 // ═══════════════════════════════════════════════════════════
 const voiceState = {
   active: false,
@@ -2588,34 +2588,24 @@ const voiceState = {
   currentField: null,
   currentMax: 20,
   restarting: false,
-  lastRestart: 0,
-  locked: false, // ✅ جديد
-  lastAdvanceAt: 0 // ✅ جديد
+  lastRestart: 0
 };
 
-// ─── محوّل الكلام العربي إلى رقم صحيح ───
 function parseArabicNumber(text) {
   if (!text) return null;
   let s = String(text).trim();
-
-  // توحيد الأرقام العربية (٠١٢...) إلى إنجليزية
   s = s.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
-  // إزالة التشكيل والتطويل
   s = s.replace(/[\u064B-\u0652\u0670\u0640]/g, '');
-  // توحيد الحروف
   s = s.replace(/[إأآا]/g, 'ا').replace(/[ىي]/g, 'ي').replace(/ة/g, 'ه');
-  // إزالة علامات الترقيم
   s = s.replace(/[.,!?،؛؟]/g, '');
   s = s.replace(/\s+/g, ' ').trim();
 
-  // 1) رقم مكتوب مباشرة
   const digitMatch = s.match(/\d+/);
   if (digitMatch) {
     const n = parseInt(digitMatch[0], 10);
     if (!isNaN(n)) return n;
   }
 
-  // 2) جدول الكلمات
   const words = {
     'صفر': 0, 'زيرو': 0,
     'واحد': 1, 'واحده': 1, 'وحده': 1,
@@ -2625,7 +2615,7 @@ function parseArabicNumber(text) {
     'خمسه': 5, 'خمس': 5,
     'سته': 6, 'ست': 6,
     'سبعه': 7, 'سبع': 7,
-    'ثمانيه': 8, 'ثمان': 8, 'تمانيه': 8, 'تمانيه': 8,
+    'ثمانيه': 8, 'ثمان': 8, 'تمانيه': 8,
     'تسعه': 9, 'تسع': 9,
     'عشره': 10, 'عشر': 10,
     'احد عشر': 11, 'احدي عشر': 11, 'احدعشر': 11,
@@ -2643,7 +2633,6 @@ function parseArabicNumber(text) {
 
   if (words[s] !== undefined) return words[s];
 
-  // 3) "X وعشرون" / "X وعشرين"
   if (/عشر(ون|ين)/.test(s)) {
     const before = s.split(/و?\s*عشر(?:ون|ين)/)[0].trim();
     if (before) {
@@ -2653,14 +2642,12 @@ function parseArabicNumber(text) {
     return 20;
   }
 
-  // 4) البحث عن أي كلمة معروفة (الأطول أولاً)
   const keys = Object.keys(words).sort((a, b) => b.length - a.length);
   for (const k of keys) if (s.includes(k)) return words[k];
 
   return null;
 }
 
-// ─── أصوات التنبيه ───
 function playVoiceError() {
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -2699,7 +2686,6 @@ function playVoiceSuccess() {
   } catch(e) {}
 }
 
-// ─── شريط الحالة ───
 function showVoiceTranscript(msg) {
   const el = document.getElementById('vsTranscript');
   if (el) el.textContent = msg || '';
@@ -2724,7 +2710,6 @@ function updateVoiceStatusBar() {
   infoEl.innerHTML = `👤 <strong>${name}</strong> — ${fieldLabel} (الحد ${voiceState.currentMax}) <span style="font-size:11px;color:#7a8ba8;">[${idx + 1}/${all.length}]</span>`;
 }
 
-// ─── معالجة الكلام ───
 function handleVoiceTranscript(text) {
   if (!voiceState.currentInput || !voiceState.currentInput.isConnected) {
     showVoiceTranscript('👆 اضغط على خانة أولاً');
@@ -2768,14 +2753,13 @@ function voiceAdvance() {
 
   const nextIdx = idx + 1;
   if (nextIdx < all.length) {
-    all[nextIdx].focus(); // focusin يحدّث الحالة
+    all[nextIdx].focus();
   } else {
     showVoiceTranscript('🎉 تم إدخال جميع الدرجات!');
     setTimeout(() => { if (voiceState.active) stopVoiceInput(); }, 1500);
   }
 }
 
-// ─── بدء / إيقاف ───
 function startVoiceInput() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) {
@@ -2789,14 +2773,23 @@ function startVoiceInput() {
     return;
   }
 
- voiceState.recognition.onresult = (event) => {
-  if (!voiceState.active) return;
-  const pageGrades = document.getElementById('page-grades');
-  if (!pageGrades || !pageGrades.classList.contains('active')) { stopVoiceInput(); return; }
-  const last = event.results[event.results.length - 1];
-  if (!last.isFinal) return;
-  handleVoiceTranscript(last[0].transcript);
-};
+  voiceState.active = true;
+  voiceState.recognition = new SR();
+  voiceState.recognition.lang = 'ar-SA';
+  voiceState.recognition.continuous = true;
+  voiceState.recognition.interimResults = false;
+  voiceState.recognition.maxAlternatives = 1;
+
+  voiceState.recognition.onstart = () => showVoiceTranscript('🎤 جاري الاستماع...');
+
+  voiceState.recognition.onresult = (event) => {
+    if (!voiceState.active) return;
+    const pageGrades = document.getElementById('page-grades');
+    if (!pageGrades || !pageGrades.classList.contains('active')) { stopVoiceInput(); return; }
+    const last = event.results[event.results.length - 1];
+    if (!last.isFinal) return;
+    handleVoiceTranscript(last[0].transcript);
+  };
 
   voiceState.recognition.onerror = (event) => {
     if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
@@ -2810,7 +2803,7 @@ function startVoiceInput() {
   voiceState.recognition.onend = () => {
     if (!voiceState.active || voiceState.restarting) return;
     const now = Date.now();
-    if (now - voiceState.lastRestart < 400) return; // منع حلقة سريعة
+    if (now - voiceState.lastRestart < 400) return;
     voiceState.lastRestart = now;
     voiceState.restarting = true;
     setTimeout(() => {
@@ -2855,8 +2848,6 @@ function stopVoiceInput() {
     btn.innerHTML = '🎤 إدخال صوتي';
     btn.style.background = 'linear-gradient(145deg,#6a1b9a,#4a148c)';
   }
-  voiceState.locked = false;
-voiceState.lastAdvanceAt = 0;
   const bar = document.getElementById('voiceStatusBar');
   if (bar) bar.classList.remove('show');
   showVoiceTranscript('');
@@ -2867,7 +2858,6 @@ function toggleVoiceInput() {
   else startVoiceInput();
 }
 
-// ─── تتبع الخانة عند التركيز ───
 document.addEventListener('focusin', (e) => {
   if (!voiceState.active) return;
   const inp = e.target;
