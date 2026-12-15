@@ -2876,7 +2876,6 @@ function startVoiceInput() {
   }
   const bar = document.getElementById('voiceStatusBar');
   if (bar) bar.classList.add('show');
-  voiceState.locked = false; // ✅ الخانة الجديدة جاهزة
 
   updateVoiceStatusBar();
   if (!voiceState.currentInput) showVoiceTranscript('👆 اضغط على أي خانة الآن');
