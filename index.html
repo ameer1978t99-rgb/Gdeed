@@ -2789,16 +2789,7 @@ function startVoiceInput() {
     return;
   }
 
-  voiceState.active = true;
-  voiceState.recognition = new SR();
-  voiceState.recognition.lang = 'ar-SA';
-  voiceState.recognition.continuous = true;
-  voiceState.recognition.interimResults = true; // ✅ أسرع بكثير
-  voiceState.recognition.maxAlternatives = 1;
-
-  voiceState.recognition.onstart = () => showVoiceTranscript('🎤 جاري الاستماع...');
-
-  voiceState.recognition.onresult = (event) => {
+ voiceState.recognition.onresult = (event) => {
   if (!voiceState.active) return;
   const pageGrades = document.getElementById('page-grades');
   if (!pageGrades || !pageGrades.classList.contains('active')) { stopVoiceInput(); return; }
@@ -2839,15 +2830,6 @@ function startVoiceInput() {
   
   handleVoiceTranscript(text);
 };
-
-  voiceState.recognition.onerror = (event) => {
-    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-      alert('⚠️ يجب السماح باستخدام الميكروفون');
-      stopVoiceInput();
-    } else if (event.error === 'network') {
-      showVoiceTranscript('⚠️ تحقق من الاتصال بالإنترنت');
-    }
-  };
 
   voiceState.recognition.onend = () => {
     if (!voiceState.active || voiceState.restarting) return;
