@@ -3159,7 +3159,7 @@ function calculateCertificateRanks(year, classNum, semester, sectionFilter) {
   let lastTotal = null;
   for (let i = 0; i < withTotals.length; i++) {
     const item = withTotals[i];
-    if (item.totalAll !== lastTotal) {
+    if (lastTotal === null || item.totalAll !== lastTotal) {
       currentRank++;
       lastTotal = item.totalAll;
     }
@@ -3171,6 +3171,13 @@ function calculateCertificateRanks(year, classNum, semester, sectionFilter) {
     }
   }
   return rankMap;
+}
+
+function getStudentRankInClass(student, year, semester) {
+  const sem = semester || 'final';
+  const rankMap = calculateCertificateRanks(year, student.class, sem, student.section || DEFAULT_SECTION);
+  const info = rankMap[student.id];
+  return info && info.label ? info.label : '';
 }
 
 function getStudentRankInClass(student, year, semester) {
@@ -7151,22 +7158,8 @@ function printClassSuccessCertificates() {
   const semesterAdjective = semester === '1' ? 'الأول' : 'الثاني';
   const yearText = getAcademicYearText(year);
   
-  const semesterTotals = students.map(st => {
-    const subjects = getSubjectsForClass(st.class);
-    let total = 0;
-    subjects.forEach(sub => {
-      total += getStudentGradeExam1(st.id, year, parseInt(semester), st.class, sub) +
-        getStudentGradeExam2(st.id, year, parseInt(semester), st.class, sub);
-    });
-    return { id: st.id, total };
-  });
-  semesterTotals.sort((a, b) => b.total - a.total);
-  const rankMap = {};
-  let currentRank = 1;
-  semesterTotals.forEach((item, idx) => {
-    if (idx > 0 && item.total < semesterTotals[idx - 1].total) currentRank = idx + 1;
-    rankMap[item.id] = currentRank;
-  });
+  // ✅ الترتيب المتسلسل حتى المستوى العاشر فقط
+  const rankMap = calculateCertificateRanks(year, parseInt(classNum), semester, section);
   
   if (!confirm(`طباعة ${students.length} شهادة لـ ${classLabel}${sectionLabel}؟\n\n📄 شهادتان في كل ورقة A4\nعدد الأوراق: ${Math.ceil(students.length / 2)}`)) return;
   
@@ -7177,7 +7170,8 @@ function printClassSuccessCertificates() {
     const pair = students.slice(i, i + CERT_PER_PAGE);
     let slotsHtml = '';
     pair.forEach(st => {
-      const rank = rankMap[st.id] ? getOrdinal(rankMap[st.id]) : '-';
+      const rankInfo = rankMap[st.id];
+      const rank = rankInfo && rankInfo.label ? rankInfo.label : '';
       slotsHtml += buildSuccessCertSlot(st, s, classLabel, semesterLabel, yearText, year, semester, rank);
     });
     if (pair.length === 1) {
@@ -7322,7 +7316,7 @@ color: #333;
 background: #fff;
 line-height: 1.3;
 }
-cert-grades-table td.sub-name {
+.cert-grades-table td.sub-name {
 text-align: right;
 font-weight: bold;
 color: #1a4b7a;
@@ -7595,7 +7589,7 @@ function buildSuccessCertSlot(st, s, classLabel, semesterLabel, yearText, year, 
                     ${subjectRows}
                     <tr class="total-row">
                         <td colspan="3">المجموع الكلي : ${totalAll} / ${maxTotal} (${percentage}%)</td>
-                        <td class="rank-cell-cert" colspan="2">🏆 الترتيب: ${rank}</td>
+                        <td class="rank-cell-cert" colspan="2">${rank ? '🏆 الترتيب: ' + rank : ''}</td>
                     </tr>
                 </tbody>
             </table>
