@@ -3133,18 +3133,51 @@ function calculateTop5Ranks(studentsWithTotals) {
   }
   return rankMap;
 }
-function getStudentRankInClass(student, year) {
-const classmates = appData.students.filter(s => s.year == year && s.class == student.class && (s.section || DEFAULT_SECTION) === (student.section || DEFAULT_SECTION));
-const withTotals = classmates.map(st => { const subjects = getSubjectsForClass(st.class); let totalAll = 0; subjects.forEach(sub => { totalAll += getStudentGradeTotal(st.id, year, 1, st.class, sub) + getStudentGradeTotal(st.id, year, 2, st.class, sub); }); return { id: st.id, total: totalAll }; });
-withTotals.sort((a, b) => b.total - a.total);
-const myIdx = withTotals.findIndex(x => x.id == student.id);
-const TOP_N = 10;
-if (myIdx === -1 || myIdx >= TOP_N) return '';
-const myTotal = withTotals[myIdx].total;
-let rank = 1;
-withTotals.forEach(x => { if (x.total > myTotal) rank++; });
-const tiedCount = withTotals.filter(x => x.total === myTotal).length;
-return getRankLabel(rank, tiedCount > 1);
+// ✅ حساب الترتيب المتسلسل (Dense Rank) حتى المستوى العاشر فقط
+function calculateCertificateRanks(year, classNum, semester, sectionFilter) {
+  let classmates = appData.students.filter(s => s.year == year && s.class == classNum);
+  if (sectionFilter && sectionFilter !== 'all') {
+    classmates = classmates.filter(s => (s.section || DEFAULT_SECTION) === sectionFilter);
+  }
+  const withTotals = classmates.map(st => {
+    const subjects = getSubjectsForClass(st.class);
+    let totalAll = 0;
+    subjects.forEach(sub => {
+      if (String(semester) === '1') {
+        totalAll += getStudentGradeExam1(st.id, year, 1, st.class, sub) + getStudentGradeExam2(st.id, year, 1, st.class, sub);
+      } else if (String(semester) === '2') {
+        totalAll += getStudentGradeExam1(st.id, year, 2, st.class, sub) + getStudentGradeExam2(st.id, year, 2, st.class, sub);
+      } else {
+        totalAll += getStudentGradeTotal(st.id, year, 1, st.class, sub) + getStudentGradeTotal(st.id, year, 2, st.class, sub);
+      }
+    });
+    return { student: st, totalAll: totalAll };
+  });
+  withTotals.sort((a, b) => b.totalAll - a.totalAll);
+  const rankMap = {};
+  let currentRank = 0;
+  let lastTotal = null;
+  for (let i = 0; i < withTotals.length; i++) {
+    const item = withTotals[i];
+    if (item.totalAll !== lastTotal) {
+      currentRank++;
+      lastTotal = item.totalAll;
+    }
+    if (currentRank > 10) {
+      rankMap[item.student.id] = { rank: null, label: '', inTop10: false };
+    } else {
+      const tiedCount = withTotals.filter(x => x.totalAll === item.totalAll).length;
+      rankMap[item.student.id] = { rank: currentRank, label: getRankLabel(currentRank, tiedCount > 1), inTop10: true };
+    }
+  }
+  return rankMap;
+}
+
+function getStudentRankInClass(student, year, semester) {
+  const sem = semester || 'final';
+  const rankMap = calculateCertificateRanks(year, student.class, sem, student.section || DEFAULT_SECTION);
+  const info = rankMap[student.id];
+  return info && info.label ? info.label : '';
 }
 function getHijriYear(gregorianYear) {
 const hijriMap = { '2020':'1441','2021':'1442','2022':'1443','2023':'1444','2024':'1445','2025':'1446','2026':'1447','2027':'1448','2028':'1449','2029':'1450','2030':'1451','2031':'1452','2032':'1453','2033':'1454','2034':'1455','2035':'1456' };
@@ -6644,7 +6677,8 @@ function generateCertificate() {
     const s = appData.schoolSettings || getDefaultSettings();
     const subjects = getSubjectsForClass(student.class);
     const classLabel = getClassLabelArabic(student.class);
-    const rank = getStudentRankInClass(student, year);
+    // ✅ الترتيب المتسلسل حسب الفصل المختار (حتى المستوى العاشر فقط)
+    const rank = getStudentRankInClass(student, year, semester);
     const birthDisplay = student.birth ? formatBirthDate(student.birth) : '—';
     const birthPlaceDisplay = student.birthPlace || '—';
     const genderDisplay = student.gender || '—';
@@ -6657,12 +6691,16 @@ function generateCertificate() {
     subjects.forEach(sub => {
         const e1 = getStudentGradeExam1(student.id, year, parseInt(semester), student.class, sub);
         const e2 = getStudentGradeExam2(student.id, year, parseInt(semester), student.class, sub);
+        const e1Disp = getStudentGradeExamDisplay(student.id, year, parseInt(semester), student.class, sub, 'exam1');
+        const e2Disp = getStudentGradeExamDisplay(student.id, year, parseInt(semester), student.class, sub, 'exam2');
         const total = e1 + e2;
         totalAll += total;
         if (total < 25) allPass = false;
         const grade = getGradeLabel(total * 2);
         const gc = total >= 25 ? '#1e7e34' : '#b33636';
-        subjectRows += `<tr><td style="text-align:right;padding:5px 8px;font-weight:bold;border:1px solid #000;font-size:11px;">${sub}</td><td style="text-align:center;padding:5px;border:1px solid #000;font-size:11px;">${e1}</td><td style="text-align:center;padding:5px;border:1px solid #000;font-size:11px;">${e2}</td><td style="text-align:center;padding:5px;border:1px solid #000;font-weight:bold;background:#f0f8ff;font-size:11px;">${total}</td><td style="text-align:center;padding:5px;border:1px solid #000;color:${gc};font-weight:bold;font-size:11px;">${grade}</td></tr>`;
+        const e1Style = e1Disp === 'غ' ? 'color:#b33636;font-weight:bold;' : '';
+        const e2Style = e2Disp === 'غ' ? 'color:#b33636;font-weight:bold;' : '';
+        subjectRows += `<tr><td style="text-align:right;padding:5px 8px;font-weight:bold;border:1px solid #000;font-size:11px;">${sub}</td><td style="text-align:center;padding:5px;border:1px solid #000;font-size:11px;${e1Style}">${e1Disp}</td><td style="text-align:center;padding:5px;border:1px solid #000;font-size:11px;${e2Style}">${e2Disp}</td><td style="text-align:center;padding:5px;border:1px solid #000;font-weight:bold;background:#f0f8ff;font-size:11px;">${total}</td><td style="text-align:center;padding:5px;border:1px solid #000;color:${gc};font-weight:bold;font-size:11px;">${grade}</td></tr>`;
     });
     const maxTotal = subjects.length * 50;
     const percentage = maxTotal > 0 ? ((totalAll / maxTotal) * 100).toFixed(1) : 0;
@@ -6702,7 +6740,7 @@ function generateCertificate() {
             <div style="text-align:center;flex:1;"><p style="margin:2px;font-weight:bold;">مدير المدرسة</p>${s.principalName ? `<p style="margin:2px;color:#1a4b7a;font-weight:bold;font-size:11px;">${s.principalName}</p>` : ''}<p style="margin:18px 2px 2px;color:#999;">____________</p></div>
             <div style="text-align:center;flex:1;"><p style="margin:2px;font-weight:bold;">ولي الأمر</p><p style="margin:18px 2px 2px;color:#999;">____________</p></div>
         </div>
-        <div style="text-align:center;font-size:10px;color:#999;margin-top:10px;border-top:1px dashed #ccc;padding-top:5px;">تم إصدار هذه الشهادة بواسطة نظام الرصد الاكتروني - ${new Date().toLocaleDateString('ar-EG')}</div>
+        <div style="text-align:center;font-size:10px;color:#999;margin-top:10px;border-top:1px dashed #ccc;padding-top:5px;">تم إصدار هذه الشهادة بواسطة نظام الرصد - ${new Date().toLocaleDateString('ar-EG')}</div>
     </div>`;
 }
 function shareCertificate() {
@@ -7487,14 +7525,20 @@ function buildSuccessCertSlot(st, s, classLabel, semesterLabel, yearText, year, 
   subjects.forEach(sub => {
     const e1 = getStudentGradeExam1(st.id, year, parseInt(semester), st.class, sub);
     const e2 = getStudentGradeExam2(st.id, year, parseInt(semester), st.class, sub);
+    // ✅ استخدام دالة العرض لإظهار "غ" بدل الرقم عند الغياب
+    const e1Disp = getStudentGradeExamDisplay(st.id, year, parseInt(semester), st.class, sub, 'exam1');
+    const e2Disp = getStudentGradeExamDisplay(st.id, year, parseInt(semester), st.class, sub, 'exam2');
     const total = e1 + e2;
     totalAll += total;
     const grade = getGradeLabel(total * 2);
     const gc = total >= 25 ? '#1e7e34' : '#b33636';
+    // ✅ تنسيق أحمر لخانة "غ"
+    const e1Style = e1Disp === 'غ' ? 'color:#b33636;font-weight:bold;' : '';
+    const e2Style = e2Disp === 'غ' ? 'color:#b33636;font-weight:bold;' : '';
     subjectRows += `<tr>
             <td class="sub-name">${sub}</td>
-            <td>${e1}</td>
-            <td>${e2}</td>
+            <td style="${e1Style}">${e1Disp}</td>
+            <td style="${e2Style}">${e2Disp}</td>
             <td class="sub-total">${total}</td>
             <td style="color:${gc};font-weight:bold;">${grade}</td>
         </tr>`;
