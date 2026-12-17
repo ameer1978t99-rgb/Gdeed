@@ -98,6 +98,19 @@ input[type=number] { -moz-appearance: textfield; }
 .student-info strong { color: #e0e6f0; }
 .student-actions { display: flex; gap: 4px; flex-shrink: 0; }
 .grade-row { display: grid; grid-template-columns: 1fr 80px 80px 80px; gap: 6px; align-items: center; padding: 6px 0; border-bottom: 1px solid #1e2b45; }
+.grade-input-wrap { position: relative; display: block; }
+.grade-input-wrap input { width: 100%; padding-left: 22px; }
+.grade-input-wrap .absent-btn {
+  position: absolute; left: 3px; top: 50%; transform: translateY(-50%);
+  width: 18px; height: 18px; border-radius: 50%;
+  background: #3d0f1e; color: #f87171; border: 1px solid #b33636;
+  font-size: 10px; font-weight: bold; cursor: pointer; padding: 0;
+  line-height: 1; font-family: inherit; z-index: 2;
+}
+.grade-input-wrap .absent-btn:hover { background: #b33636; color: white; }
+.grade-input-wrap input.absent {
+  background: #3d0f1e !important; color: #f87171 !important; font-weight: bold;
+}
 .grade-row input { width: 100%; padding: 6px 8px; text-align: center; }
 .grade-row .student-name { font-weight: bold; color: #e0e6f0; }
 .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #1e2b3a; color: white; padding: 12px 24px; border-radius: 30px; font-weight: bold; box-shadow: 0 6px 20px rgba(0,0,0,0.2); opacity: 0; transition: 0.3s; z-index: 999; pointer-events: none; max-width: 90%; text-align: center; }
@@ -2717,8 +2730,20 @@ function handleVoiceTranscript(text) {
   }
 
   showVoiceTranscript(`🎤 سمعت: "${text}"`);
-
+// ✅ كشف كلمة "غائب"
+const normalizedAbsent = text.replace(/[\u064B-\u0652]/g, '').replace(/ة/g, 'ه').trim();
+if (normalizedAbsent === 'غ' || normalizedAbsent === 'غائب' || normalizedAbsent === 'غايب' || normalizedAbsent === 'غياب' || normalizedAbsent === 'غائبة') {
+  const inp = voiceState.currentInput;
+  inp.value = 'غ';
+  inp.classList.add('absent');
+  updateGradeField(inp, voiceState.currentField);
+  playVoiceSuccess();
+  showVoiceTranscript(`✅ غائب`);
+  voiceAdvance();
+  return;
+}
   const num = parseArabicNumber(text);
+  
   if (num === null) {
     playVoiceError();
     showVoiceTranscript(`❌ لم أفهم: "${text}"`);
@@ -3141,8 +3166,26 @@ if (!appData.grades[key][studentId]) appData.grades[key][studentId] = { exam1: n
 return appData.grades[key][studentId];
 }
 function getStudentGradeTotal(studentId, year, semester, classNum, subject) { return getGradesForStudent(studentId, year, semester, classNum, subject).total || 0; }
-function getStudentGradeExam1(studentId, year, semester, classNum, subject) { return getGradesForStudent(studentId, year, semester, classNum, subject).exam1 || 0; }
-function getStudentGradeExam2(studentId, year, semester, classNum, subject) { return getGradesForStudent(studentId, year, semester, classNum, subject).exam2 || 0; }
+function getStudentGradeTotal(studentId, year, semester, classNum, subject) {
+  const v = getGradesForStudent(studentId, year, semester, classNum, subject).total;
+  return typeof v === 'number' ? v : 0;
+}
+function getStudentGradeExam1(studentId, year, semester, classNum, subject) {
+  const v = getGradesForStudent(studentId, year, semester, classNum, subject).exam1;
+  return typeof v === 'number' ? v : 0;
+}
+function getStudentGradeExam2(studentId, year, semester, classNum, subject) {
+  const v = getGradesForStudent(studentId, year, semester, classNum, subject).exam2;
+  return typeof v === 'number' ? v : 0;
+}
+
+// ✅ دالة عرض الدرجة (تُرجع "غ" أو الرقم أو فارغ)
+function getStudentGradeExamDisplay(studentId, year, semester, classNum, subject, field) {
+  const v = getGradesForStudent(studentId, year, semester, classNum, subject)[field];
+  if (v === 'غ') return 'غ';
+  if (typeof v === 'number') return v;
+  return '';
+}
 function getStudentResult(student, year, basis) {
 const subjects = getSubjectsForClass(student.class);
 let totalAll = 0, hasAnyGrade = false, studentPass = true, subjectsCount = 0;
@@ -4626,30 +4669,71 @@ ${students.map(s => {
 const g = getGradesForStudent(s.id, year, semester, classNum, subject);
 const v1 = g.exam1 !== null && g.exam1 !== undefined ? g.exam1 : '';
 const v2 = g.exam2 !== null && g.exam2 !== undefined ? g.exam2 : '';
-const total = (parseFloat(v1) || 0) + (parseFloat(v2) || 0);
+const g1Num = typeof g.exam1 === 'number' ? g.exam1 : 0;
+const g2Num = typeof g.exam2 === 'number' ? g.exam2 : 0;
+const total = g1Num + g2Num;
 const secBadge = `<span style="font-size:10px;color:#eab308;background:#2a1a00;padding:1px 5px;border-radius:4px;margin-right:4px;">${s.section || DEFAULT_SECTION}</span>`;
-return `<div class="grade-row"><span class="student-name">${s.name} ${secBadge}</span><input type="number" min="0" max="20" step="0.5" value="${v1}" data-student-id="${s.id}" data-field="exam1" onchange="updateGradeField(this,'exam1')" /><input type="number" min="0" max="30" step="0.5" value="${v2}" data-student-id="${s.id}" data-field="exam2" onchange="updateGradeField(this,'exam2')" /><input type="number" value="${total}" readonly id="total_${s.id}" style="background:#0f1828;font-weight:bold;color:#4a9eff;" /></div>`;
+return `<div class="grade-row">
+  <span class="student-name">${s.name} ${secBadge}</span>
+  <div class="grade-input-wrap"><input type="text" inputmode="decimal" class="${v1 === 'غ' ? 'absent' : ''}" value="${v1}" data-student-id="${s.id}" data-field="exam1" onchange="updateGradeField(this,'exam1')" /><button type="button" class="absent-btn" onclick="toggleAbsent(this)" title="غائب">غ</button></div>
+  <div class="grade-input-wrap"><input type="text" inputmode="decimal" class="${v2 === 'غ' ? 'absent' : ''}" value="${v2}" data-student-id="${s.id}" data-field="exam2" onchange="updateGradeField(this,'exam2')" /><button type="button" class="absent-btn" onclick="toggleAbsent(this)" title="غائب">غ</button></div>
+  <input type="text" value="${total}" readonly id="total_${s.id}" style="background:#0f1828;font-weight:bold;color:#4a9eff;" />
+</div>`;
 }).join('')}`;
 saveDataSync();
 }
 function updateGradeField(input, field) {
-const sid = parseInt(input.dataset.studentId);
-const year = document.getElementById('gradeYear').value;
-const semester = document.getElementById('gradeSemester').value;
-const classNum = document.getElementById('gradeClass').value;
-const subject = document.getElementById('gradeSubject').value;
-const val = input.value.trim() === '' ? null : parseFloat(input.value);
-if (val !== null && (isNaN(val) || val < 0)) { input.value = ''; return; }
-if (val !== null) { const max = field === 'exam1' ? 20 : 30; if (val > max) { input.value = max; playWarningSound(); showToast(`⚠️ الحد الأقصى ${max}`, true); return; } }
-const key = getGradeKey(year, semester, classNum, subject);
-if (!appData.grades[key]) appData.grades[key] = {};
-if (!appData.grades[key][sid]) appData.grades[key][sid] = { exam1: null, exam2: null, total: 0 };
-appData.grades[key][sid][field] = val;
-const g = appData.grades[key][sid];
-g.total = (g.exam1 || 0) + (g.exam2 || 0);
-const tot = document.getElementById(`total_${sid}`);
-if (tot) tot.value = g.total;
-saveDataSync();
+  const sid = parseInt(input.dataset.studentId);
+  const year = document.getElementById('gradeYear').value;
+  const semester = document.getElementById('gradeSemester').value;
+  const classNum = document.getElementById('gradeClass').value;
+  const subject = document.getElementById('gradeSubject').value;
+
+  const rawVal = input.value.trim();
+  let val;
+
+  if (rawVal === '') {
+    val = null;
+    input.classList.remove('absent');
+  } else if (rawVal === 'غ' || rawVal === 'غائب' || rawVal === 'غايب') {
+    val = 'غ';
+    input.value = 'غ';
+    input.classList.add('absent');
+  } else {
+    val = parseFloat(rawVal);
+    if (isNaN(val) || val < 0) { input.value = ''; input.classList.remove('absent'); return; }
+    const max = field === 'exam1' ? 20 : 30;
+    if (val > max) { input.value = max; playWarningSound(); showToast(`⚠️ الحد الأقصى ${max}`, true); val = max; }
+    input.classList.remove('absent');
+  }
+
+  const key = getGradeKey(year, semester, classNum, subject);
+  if (!appData.grades[key]) appData.grades[key] = {};
+  if (!appData.grades[key][sid]) appData.grades[key][sid] = { exam1: null, exam2: null, total: 0 };
+  appData.grades[key][sid][field] = val;
+
+  const g = appData.grades[key][sid];
+  const g1 = typeof g.exam1 === 'number' ? g.exam1 : 0;
+  const g2 = typeof g.exam2 === 'number' ? g.exam2 : 0;
+  g.total = g1 + g2;
+
+  const tot = document.getElementById(`total_${sid}`);
+  if (tot) tot.value = g.total;
+  saveDataSync();
+}
+
+// ✅ دالة زر "غ" السريع (تبديل: غ ↔ فراغ)
+function toggleAbsent(btn) {
+  const wrap = btn.closest('.grade-input-wrap');
+  const input = wrap.querySelector('input');
+  if (input.value === 'غ') {
+    input.value = '';
+    input.classList.remove('absent');
+  } else {
+    input.value = 'غ';
+    input.classList.add('absent');
+  }
+  updateGradeField(input, input.dataset.field);
 }
 function addYear() {
 const year = prompt('📅 العام الجديد (مثل 2028):');
@@ -4657,25 +4741,41 @@ if (year && year.trim() && !isNaN(year) && !appData.years.includes(year.trim()))
 else showToast('⚠️ عام غير صالح');
 }
 function saveGradesData() {
-const container = document.getElementById('gradeEditor');
-const inputs = container.querySelectorAll('input[data-student-id]');
-const year = document.getElementById('gradeYear').value;
-const semester = document.getElementById('gradeSemester').value;
-const classNum = document.getElementById('gradeClass').value;
-const subject = document.getElementById('gradeSubject').value;
-inputs.forEach(inp => {
-const sid = parseInt(inp.dataset.studentId);
-const field = inp.dataset.field;
-const val = inp.value.trim() === '' ? null : parseFloat(inp.value);
-const key = getGradeKey(year, semester, classNum, subject);
-if (!appData.grades[key]) appData.grades[key] = {};
-if (!appData.grades[key][sid]) appData.grades[key][sid] = { exam1: null, exam2: null, total: 0 };
-appData.grades[key][sid][field] = val;
-const g = appData.grades[key][sid];
-g.total = (g.exam1 || 0) + (g.exam2 || 0);
-});
-saveDataSync();
-showToast('✅ تم الحفظ');
+  const container = document.getElementById('gradeEditor');
+  const inputs = container.querySelectorAll('input[data-student-id]');
+  const year = document.getElementById('gradeYear').value;
+  const semester = document.getElementById('gradeSemester').value;
+  const classNum = document.getElementById('gradeClass').value;
+  const subject = document.getElementById('gradeSubject').value;
+  
+  inputs.forEach(inp => {
+    const sid = parseInt(inp.dataset.studentId);
+    const field = inp.dataset.field;
+    const rawVal = inp.value.trim();
+    let val;
+    
+    if (rawVal === '') {
+      val = null;
+    } else if (rawVal === 'غ' || rawVal === 'غائب' || rawVal === 'غايب') {
+      val = 'غ';
+    } else {
+      val = parseFloat(rawVal);
+      if (isNaN(val)) val = null;
+    }
+    
+    const key = getGradeKey(year, semester, classNum, subject);
+    if (!appData.grades[key]) appData.grades[key] = {};
+    if (!appData.grades[key][sid]) appData.grades[key][sid] = { exam1: null, exam2: null, total: 0 };
+    appData.grades[key][sid][field] = val;
+    
+    const g = appData.grades[key][sid];
+    const g1 = typeof g.exam1 === 'number' ? g.exam1 : 0;
+    const g2 = typeof g.exam2 === 'number' ? g.exam2 : 0;
+    g.total = g1 + g2;
+  });
+  
+  saveDataSync();
+  showToast('✅ تم الحفظ');
 }
 
 // ═══════════════════════════════════════════════════════════
@@ -5360,13 +5460,17 @@ subHR += `</tr>`;
         const sSubjects = getSubjectsForClass(st.class);
         let totalAll = 0, studentPass = true, cells = '';
         sSubjects.forEach(sub => {
-            const e1 = getStudentGradeExam1(st.id, year, semester, st.class, sub);
-            const e2 = getStudentGradeExam2(st.id, year, semester, st.class, sub);
-            const total = e1 + e2;
-            totalAll += total;
-            if (total < 25) studentPass = false;
-            cells += `<td class="grade-cell">${e1}</td><td class="grade-cell">${e2}</td><td class="grade-cell">${total}</td>`;
-        });
+  const e1 = getStudentGradeExam1(st.id, year, semester, st.class, sub);
+  const e2 = getStudentGradeExam2(st.id, year, semester, st.class, sub);
+  const e1Disp = getStudentGradeExamDisplay(st.id, year, semester, st.class, sub, 'exam1');
+  const e2Disp = getStudentGradeExamDisplay(st.id, year, semester, st.class, sub, 'exam2');
+  const total = e1 + e2;
+  totalAll += total;
+  if (total < 25) studentPass = false;
+  const e1Style = e1Disp === 'غ' ? ' style="color:#f87171;font-weight:bold;"' : '';
+  const e2Style = e2Disp === 'غ' ? ' style="color:#f87171;font-weight:bold;"' : '';
+  cells += `<td class="grade-cell"${e1Style}>${e1Disp}</td><td class="grade-cell"${e2Style}>${e2Disp}</td><td class="grade-cell">${total}</td>`;
+});
         let rankCell = '';
         if (showRank) {
   const rankInfo = rankMap[st.id] || { label: '', inTop5: false };
@@ -5892,7 +5996,15 @@ pages.forEach((pageStudents, pageIdx) => {
             globalIndex++;
             const sSubjects = getSubjectsForClass(st.class);
             let totalAll = 0, sp = true, cells = '';
-            sSubjects.forEach(sub => { const e1 = getStudentGradeExam1(st.id, year, semester, st.class, sub); const e2 = getStudentGradeExam2(st.id, year, semester, st.class, sub); cells += `<td>${e1}</td><td>${e2}</td><td>${e1 + e2}</td>`; totalAll += e1 + e2; if (e1 + e2 < 25) sp = false; });
+            sSubjects.forEach(sub => {
+  const e1 = getStudentGradeExam1(st.id, year, semester, st.class, sub);
+  const e2 = getStudentGradeExam2(st.id, year, semester, st.class, sub);
+  const e1Disp = getStudentGradeExamDisplay(st.id, year, semester, st.class, sub, 'exam1');
+  const e2Disp = getStudentGradeExamDisplay(st.id, year, semester, st.class, sub, 'exam2');
+  cells += `<td${e1Disp === 'غ' ? ' style="color:#b33636;font-weight:bold;"' : ''}>${e1Disp}</td><td${e2Disp === 'غ' ? ' style="color:#b33636;font-weight:bold;"' : ''}>${e2Disp}</td><td>${e1 + e2}</td>`;
+  totalAll += e1 + e2;
+  if (e1 + e2 < 25) sp = false;
+});
             let rc = '';
             if (showRank) {
   const rankInfo = rankMap[st.id] || { label: '', inTop5: false };
