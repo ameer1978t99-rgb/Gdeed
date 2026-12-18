@@ -7508,6 +7508,7 @@ ${pagesHtml}
 }
 
 function buildSuccessCertSlot(st, s, classLabel, semesterLabel, yearText, year, semester, rank) {
+  const isFemale = st.gender === 'أنثى';
   const principalLine = s.principalName ? `<div class="name">${s.principalName}</div>` : `<div class="name"></div>`;
   const schoolLogoHtml = s.logo ? `<img src="${s.logo}" alt="شعار المدرسة" />` : '';
   
@@ -7568,12 +7569,12 @@ function buildSuccessCertSlot(st, s, classLabel, semesterLabel, yearText, year, 
         </div>
         
         <div class="cert-body">
-            <div class="cert-intro">
-                تشهد إدارة المدرسة بأن الطالب/الطالبة
-                <span class="cert-name-inline">${st.name}</span>
-            </div>
-            <div class="cert-intro-line2">قد أدى امتحان الفصل الدراسي ${semesterAdjective} وهذه نتيجته</div>
-            <div class="cert-year-line">العام الدراسي: ${yearText}</div>
+    <div class="cert-intro">
+        تشهد إدارة المدرسة بأن ${isFemale ? 'الطالبة' : 'الطالب'}
+        <span class="cert-name-inline">${st.name}</span>
+    </div>
+    <div class="cert-intro-line2">قد ${isFemale ? 'أدت' : 'أدى'} امتحان الفصل الدراسي ${semesterAdjective} وهذه ${isFemale ? 'نتيجتها' : 'نتيجته'}</div>
+    <div class="cert-year-line">العام الدراسي: ${yearText}</div>
             
             <table class="cert-grades-table">
                 <thead>
