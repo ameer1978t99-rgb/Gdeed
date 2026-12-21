@@ -3192,7 +3192,7 @@ return hijriMap[String(gregorianYear)] || String(Math.floor((parseInt(gregorianY
 }
 function getAcademicYearText(year) {
   const y = parseInt(year);
-  return `${y + 1}-${y}م`;
+  return `${y}-${y + 1}م`;
 }
 function getStudentsByClass(classNum, year, section) {
 let students = appData.students;
