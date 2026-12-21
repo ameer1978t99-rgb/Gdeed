@@ -4163,6 +4163,7 @@ function addStudent() {
   (appData.students || []).forEach(st => {
     if (String(st.year) === String(year)) importedYears.add(st.year);
   });
+  appData.students.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
   importedYears.forEach(y => recalculateSchoolNumbers(y));
   renderStudentsList();
 }
@@ -4526,6 +4527,7 @@ if (forcedImportGender) finalGender = forcedImportGender;
 
       saveDataSync();
       renderStudentsList();
+      appData.students.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
 
       // ─── رسالة النتيجة ───
       let msg = `✅ تم استيراد ${added} طالب`;
@@ -4586,6 +4588,7 @@ function promoteStudents() {
   });
   
   appData.students = appData.students.concat(newStudents);
+  appData.students.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar'));
   saveDataSync();
   
   // ✅ حساب الرقم المدرسي للسنة الجديدة فقط
