@@ -3190,7 +3190,10 @@ function getHijriYear(gregorianYear) {
 const hijriMap = { '2020':'1441','2021':'1442','2022':'1443','2023':'1444','2024':'1445','2025':'1446','2026':'1447','2027':'1448','2028':'1449','2029':'1450','2030':'1451','2031':'1452','2032':'1453','2033':'1454','2034':'1455','2035':'1456' };
 return hijriMap[String(gregorianYear)] || String(Math.floor((parseInt(gregorianYear) - 622) * (365.25 / 354.367)));
 }
-function getAcademicYearText(year) { return `${year}م - ${getHijriYear(year)}هـ`; }
+function getAcademicYearText(year) {
+  const y = parseInt(year);
+  return `${y - 1}-${y}م`;
+}
 function getStudentsByClass(classNum, year, section) {
 let students = appData.students;
 if (year) students = students.filter(s => s.year == year);
