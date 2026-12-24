@@ -3537,7 +3537,15 @@ function calculateBasicSummary(year, semester, schoolType) {
       passed: { m: boysPassedList.length, f: girlsPassedList.length, total: boysPassedList.length + girlsPassedList.length },
       failed: { m: boysPresentList.length - boysPassedList.length, f: girlsPresentList.length - girlsPassedList.length, total: (boysPresentList.length + girlsPresentList.length) - (boysPassedList.length + girlsPassedList.length) },
       subjectStats,
-      reportsCount: totalSections * subjects.length
+      reportsCount: (function() {
+  const secSet = new Set(allStudents.map(s => s.section || DEFAULT_SECTION));
+  let cnt = 0;
+  secSet.forEach(sec => {
+    const secStudents = allStudents.filter(s => (s.section || DEFAULT_SECTION) === sec);
+    cnt += Math.ceil(secStudents.length / 20);
+  });
+  return cnt;
+})()
     });
   }
   
@@ -3656,18 +3664,22 @@ function renderBasicSummary() {
   
   const html = `
     <div class="bs-print-page" style="background:#fff;padding:10px;border-radius:6px;min-width:1400px;font-family:'Cairo','Tajawal',Arial,sans-serif;color:#000;direction:rtl;">
-      <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:bold;margin-bottom:5px;line-height:1.5;">
-        <div style="text-align:right;">
-          <div>وزارة التربية والتعليم</div>
-          <div>مكتب التربية والتعليم م/ ${s.governorate || '—'}</div>
-          <div>إدارة التربية والتعليم م/ ${s.district || '—'}</div>
-        </div>
-        <div style="text-align:left;">
-          <div>المدرسة: ${s.name || '—'}</div>
-          <div>المنطقة: ${s.district || '—'}</div>
-          <div>التاريخ: ${new Date().toLocaleDateString('ar-EG')}</div>
-        </div>
-      </div>
+      <div style="display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;align-items:start;font-size:10px;font-weight:bold;margin-bottom:5px;line-height:1.5;">
+  <div style="text-align:right;">
+    <div>وزارة التربية والتعليم</div>
+    <div>مكتب التربية والتعليم م/ ${s.governorate || '—'}</div>
+    <div>إدارة التربية والتعليم م/ ${s.district || '—'}</div>
+  </div>
+  <div style="text-align:center;">
+    <div style="font-family:'Traditional Arabic','Amiri',serif;font-size:14px;font-weight:bold;color:#1a4b7a;margin-bottom:3px;">بسم الله الرحمن الرحيم</div>
+    ${getEagleLogo(130)}
+  </div>
+  <div style="text-align:left;">
+    <div>المدرسة: ${s.name || '—'}</div>
+    <div>المنطقة: ${s.district || '—'}</div>
+    <div>التاريخ: ${new Date().toLocaleDateString('ar-EG')}</div>
+  </div>
+</div>
       
       <div style="text-align:center;font-size:13px;font-weight:bold;color:#1a4b7a;margin:8px 0;padding:5px;background:#f0f8ff;border:1.5px solid #1a4b7a;border-radius:4px;">
         خلاصة رصد النتيجة الفصلية لمرحلة التعليم الأساسي للعام الدراسي: ${yearText}
@@ -3767,19 +3779,40 @@ async function exportBasicSummaryExcel() {
   colWidths.push(6);
   ws.columns = colWidths.map(w => ({ width: w }));
   
-  ws.getRow(1).height = 18;
-  ws.getRow(2).height = 18;
-  ws.getRow(3).height = 18;
-  xlSetCell(ws, 'A1', 'وزارة التربية والتعليم', { size: 10, bold: true, border: false, alignment: { horizontal: 'right' } });
-  xlSetCell(ws, 'A2', `مكتب التربية والتعليم م/ ${s.governorate || '—'}`, { size: 9, border: false, alignment: { horizontal: 'right' } });
-  xlSetCell(ws, 'A3', `إدارة التربية والتعليم م/ ${s.district || '—'}`, { size: 9, border: false, alignment: { horizontal: 'right' } });
-  
-  ws.mergeCells(1, nCols - 2, 1, nCols);
-  ws.mergeCells(2, nCols - 2, 2, nCols);
-  ws.mergeCells(3, nCols - 2, 3, nCols);
-  xlSetCell(ws, ws.getCell(1, nCols - 2).address, `المدرسة: ${s.name || '—'}`, { size: 10, bold: true, border: false, alignment: { horizontal: 'left' } });
-  xlSetCell(ws, ws.getCell(2, nCols - 2).address, `المنطقة: ${s.district || '—'}`, { size: 9, border: false, alignment: { horizontal: 'left' } });
-  xlSetCell(ws, ws.getCell(3, nCols - 2).address, `التاريخ: ${new Date().toLocaleDateString('ar-EG')}`, { size: 9, border: false, alignment: { horizontal: 'left' } });
+  ws.getRow(1).height = 22;
+ws.getRow(2).height = 28;
+ws.getRow(3).height = 28;
+xlSetCell(ws, 'A1', 'وزارة التربية والتعليم', { size: 10, bold: true, border: false, alignment: { horizontal: 'right' } });
+xlSetCell(ws, 'A2', `مكتب التربية والتعليم م/ ${s.governorate || '—'}`, { size: 9, border: false, alignment: { horizontal: 'right' } });
+xlSetCell(ws, 'A3', `إدارة التربية والتعليم م/ ${s.district || '—'}`, { size: 9, border: false, alignment: { horizontal: 'right' } });
+
+// ✅ الوسط: البسملة + شعار الصقر
+const midStart = Math.floor(nCols / 2) - 1;
+const midEnd = Math.floor(nCols / 2) + 1;
+ws.mergeCells(1, midStart, 1, midEnd);
+xlSetCell(ws, ws.getCell(1, midStart).address, 'بسم الله الرحمن الرحيم', { size: 11, bold: true, color: XL_ARGB.primary, border: false, alignment: { horizontal: 'center' } });
+ws.mergeCells(2, midStart, 3, midEnd);
+
+if (s.eagleLogo && s.eagleLogo.startsWith('data:image')) {
+  try {
+    const base64 = s.eagleLogo.split(',')[1];
+    const ext = s.eagleLogo.includes('png') ? 'png' : 'jpeg';
+    const imgId = wb.addImage({ base64: base64, extension: ext });
+    ws.addImage(imgId, {
+      tl: { col: midStart - 0.5, row: 1.15 },
+      ext: { width: 70, height: 45 },
+      editAs: 'oneCell'
+    });
+  } catch (e) { console.warn('فشل إضافة شعار الصقر'); }
+}
+
+// ✅ اليمين: المدرسة، المنطقة، التاريخ
+ws.mergeCells(1, nCols - 2, 1, nCols);
+ws.mergeCells(2, nCols - 2, 2, nCols);
+ws.mergeCells(3, nCols - 2, 3, nCols);
+xlSetCell(ws, ws.getCell(1, nCols - 2).address, `المدرسة: ${s.name || '—'}`, { size: 10, bold: true, border: false, alignment: { horizontal: 'left' } });
+xlSetCell(ws, ws.getCell(2, nCols - 2).address, `المنطقة: ${s.district || '—'}`, { size: 9, border: false, alignment: { horizontal: 'left' } });
+xlSetCell(ws, ws.getCell(3, nCols - 2).address, `التاريخ: ${new Date().toLocaleDateString('ar-EG')}`, { size: 9, border: false, alignment: { horizontal: 'left' } });
   
   ws.getRow(4).height = 22;
   ws.mergeCells(4, 1, 4, nCols);
