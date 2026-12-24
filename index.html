@@ -1735,6 +1735,14 @@ body.light-mode #summarySchoolType {
   <select id="summaryYear" onchange="generateSummaryReport()" style="background:#0f1828;"></select>
 </div>
 
+<div style="background:#0a1a2a; padding:12px; border-radius:12px; border-right:5px solid #eab308;">
+  <label style="font-size:14px;font-weight:bold; color:#eab308; display:block; margin-bottom:6px;">📚 مصدر بيانات الخلاصة:</label>
+  <select id="summarySource" onchange="generateSummaryReport()" style="background:#0f1828;">
+    <option value="final">📋 الكشف النهائي (الفصلين معاً)</option>
+    <option value="1">📘 الفصل الدراسي الأول</option>
+    <option value="2">📗 الفصل الدراسي الثاني</option>
+  </select>
+</div>
 <div style="background:#1a2a3a; padding:12px; border-radius:12px; border-right:5px solid #4a9eff;">
   <label style="font-size:14px;font-weight:bold; color:#4a9eff; display:block; margin-bottom:6px;">🏫 اختر نوع المدرسة:</label>
   <select id="summarySchoolType" onchange="generateSummaryReport()" style="background:#0f1828;">
@@ -6792,6 +6800,7 @@ function generateSummaryReport() {
 const year = document.getElementById('summaryYear').value;
 const schoolTypeEl = document.getElementById('summarySchoolType');
 const schoolType = schoolTypeEl ? schoolTypeEl.value : 'mixed';
+const source = document.getElementById('summarySource') ? document.getElementById('summarySource').value : 'final';
 const showM = schoolType !== 'girls';
 const showF = schoolType !== 'boys';
 const colsPerGrade = (showM && showF) ? 2 : 1;
@@ -6803,16 +6812,31 @@ const basicGrades = [1,2,3,4,5,6,7,8,9];
 const secGrades = [10,11]; // ✅ حذف الصف الثاني عشر من الخلاصة الإحصائية
 const allGrades = [...basicGrades, ...secGrades];
 function analyzeList(list) {
-let applicants = list.length, present = 0, absent = 0, passed = 0, failed = 0;
-list.forEach(st => {
-const subjects = getSubjectsForClass(st.class);
-let hasAny = false, studentPass = true;
-subjects.forEach(sub => { const g1 = getStudentGradeTotal(st.id, year, 1, st.class, sub); const g2 = getStudentGradeTotal(st.id, year, 2, st.class, sub); if (g1 > 0 || g2 > 0) hasAny = true; if (g1 + g2 < 50) studentPass = false; });
-if (!hasAny) { absent++; return; }
-present++;
-if (studentPass) passed++; else failed++;
-});
-return { applicants, present, absent, passed, failed };
+  let applicants = list.length, present = 0, absent = 0, passed = 0, failed = 0;
+  list.forEach(st => {
+    const subjects = getSubjectsForClass(st.class);
+    let hasAny = false, studentPass = true;
+    subjects.forEach(sub => {
+      if (source === '1') {
+        const g1 = getStudentGradeExam1(st.id, year, 1, st.class, sub) + getStudentGradeExam2(st.id, year, 1, st.class, sub);
+        if (g1 > 0) hasAny = true;
+        if (g1 < 25) studentPass = false;
+      } else if (source === '2') {
+        const g2 = getStudentGradeExam1(st.id, year, 2, st.class, sub) + getStudentGradeExam2(st.id, year, 2, st.class, sub);
+        if (g2 > 0) hasAny = true;
+        if (g2 < 25) studentPass = false;
+      } else {
+        const g1 = getStudentGradeTotal(st.id, year, 1, st.class, sub);
+        const g2 = getStudentGradeTotal(st.id, year, 2, st.class, sub);
+        if (g1 > 0 || g2 > 0) hasAny = true;
+        if (g1 + g2 < 50) studentPass = false;
+      }
+    });
+    if (!hasAny) { absent++; return; }
+    present++;
+    if (studentPass) passed++; else failed++;
+  });
+  return { applicants, present, absent, passed, failed };
 }
 function getGradeStats(g) {
 const gStudents = studentList.filter(st => st.class == g);
@@ -6889,10 +6913,17 @@ ${getEagleLogo(200)}
 const html = `
 <div style="direction:rtl;font-family:'Arial','Segoe UI',sans-serif;background:white;padding:10px;border:2px solid #6a1b9a;border-radius:10px;width:100%;box-sizing:border-box;">
 ${headerHtml}
-<div style="text-align:center;background:#f5f0ff;border:1.5px solid #6a1b9a;border-radius:6px;padding:8px 12px;margin:8px 0;font-size:12px;font-weight:bold;color:#4a148c;line-height:1.7;">
-خلاصة إجمالية لنتائج امتحانات النقل ${studentsLabel} لمرحلتي التعليم الأساسي والثانوي<br>
-حسب كشوفات الأسماء لنتائج الامتحانات النهائية للعام ( ${getAcademicYearText(year)} )
-</div>
+${(() => {
+const suffixText = source === '1'
+? `حسب كشوفات الأسماء لنتائج امتحانات الفصل الدراسي الأول للعام ( ${getAcademicYearText(year)} )`
+: source === '2'
+? `حسب كشوفات الأسماء لنتائج امتحانات الفصل الدراسي الثاني للعام ( ${getAcademicYearText(year)} )`
+: `حسب كشوفات الأسماء لنتائج الامتحانات النهائية للعام ( ${getAcademicYearText(year)} )`;
+return `<div style="text-align:center;background:#f5f0ff;border:1.5px solid #6a1b9a;border-radius:6px;padding:8px 12px;margin:8px 0;font-size:12px;font-weight:bold;color:#4a148c;line-height:1.7;">
+  خلاصة إجمالية لنتائج امتحانات النقل ${studentsLabel} لمرحلتي التعليم الأساسي والثانوي<br>
+  ${suffixText}
+</div>`;
+})()}
 <div style="overflow-x:auto; -webkit-overflow-scrolling:touch; max-width:100%;"><table class="summary-table"><thead>${headerRow1}${headerRow2}${headerRow3}</thead><tbody>${bodyRows}</tbody></table></div>
 <div style="display:flex;gap:8px;margin-top:12px;">
 <div style="flex:1;background:#e8f5e9;border:2px solid #1e7e34;border-radius:8px;padding:10px;text-align:center;"><div style="font-size:12px;color:#1e7e34;font-weight:bold;">النسبة العامة للنجاح</div><div style="font-size:22px;font-weight:bold;color:#1e7e34;">${schoolSuccess}%</div></div>
@@ -6946,6 +6977,7 @@ async function exportSummaryStatsExcel() {
   const year = document.getElementById('summaryYear').value;
   const schoolTypeEl = document.getElementById('summarySchoolType');
   const schoolType = schoolTypeEl ? schoolTypeEl.value : 'mixed';
+  const source = document.getElementById('summarySource') ? document.getElementById('summarySource').value : 'final';
   const showM = schoolType !== 'girls';
   const showF = schoolType !== 'boys';
   const colsPerGrade = (showM && showF) ? 2 : 1;
@@ -6961,17 +6993,32 @@ async function exportSummaryStatsExcel() {
   const allGrades = [...basicGrades, ...secGrades];
   
   function analyzeList(list) {
-    let applicants = list.length, present = 0, absent = 0, passed = 0, failed = 0;
-    list.forEach(st => {
-      const subjects = getSubjectsForClass(st.class);
-      let hasAny = false, studentPass = true;
-      subjects.forEach(sub => { const g1 = getStudentGradeTotal(st.id, year, 1, st.class, sub); const g2 = getStudentGradeTotal(st.id, year, 2, st.class, sub); if (g1 > 0 || g2 > 0) hasAny = true; if (g1 + g2 < 50) studentPass = false; });
-      if (!hasAny) { absent++; return; }
-      present++;
-      if (studentPass) passed++; else failed++;
+  let applicants = list.length, present = 0, absent = 0, passed = 0, failed = 0;
+  list.forEach(st => {
+    const subjects = getSubjectsForClass(st.class);
+    let hasAny = false, studentPass = true;
+    subjects.forEach(sub => {
+      if (source === '1') {
+        const g1 = getStudentGradeExam1(st.id, year, 1, st.class, sub) + getStudentGradeExam2(st.id, year, 1, st.class, sub);
+        if (g1 > 0) hasAny = true;
+        if (g1 < 25) studentPass = false;
+      } else if (source === '2') {
+        const g2 = getStudentGradeExam1(st.id, year, 2, st.class, sub) + getStudentGradeExam2(st.id, year, 2, st.class, sub);
+        if (g2 > 0) hasAny = true;
+        if (g2 < 25) studentPass = false;
+      } else {
+        const g1 = getStudentGradeTotal(st.id, year, 1, st.class, sub);
+        const g2 = getStudentGradeTotal(st.id, year, 2, st.class, sub);
+        if (g1 > 0 || g2 > 0) hasAny = true;
+        if (g1 + g2 < 50) studentPass = false;
+      }
     });
-    return { applicants, present, absent, passed, failed };
-  }
+    if (!hasAny) { absent++; return; }
+    present++;
+    if (studentPass) passed++; else failed++;
+  });
+  return { applicants, present, absent, passed, failed };
+}
   function getGradeStats(g) {
     const gStudents = studentList.filter(st => st.class == g);
     const males = gStudents.filter(st => st.gender === 'ذكر');
@@ -7044,7 +7091,12 @@ async function exportSummaryStatsExcel() {
   ws.mergeCells(5, 1, 5, nCols);
   ws.getRow(5).height = 40;
   const stLabel = schoolType === 'boys' ? '( الطلاب )' : schoolType === 'girls' ? '( الطالبات )' : '( الطلاب - الطالبات )';
-  const titleTxt = `خلاصة إجمالية لنتائج امتحانات النقل ${stLabel} لمرحلتي التعليم الأساسي والثانوي حسب كشوفات الأسماء لنتائج الامتحانات النهائية للعام ( ${getAcademicYearText(year)} )`;
+  const suffixText = source === '1' ?
+  `حسب كشوفات الأسماء لنتائج امتحانات الفصل الدراسي الأول للعام ( ${getAcademicYearText(year)} )` :
+  source === '2' ?
+  `حسب كشوفات الأسماء لنتائج امتحانات الفصل الدراسي الثاني للعام ( ${getAcademicYearText(year)} )` :
+  `حسب كشوفات الأسماء لنتائج الامتحانات النهائية للعام ( ${getAcademicYearText(year)} )`;
+const titleTxt = `خلاصة إجمالية لنتائج امتحانات النقل ${stLabel} لمرحلتي التعليم الأساسي والثانوي\n${suffixText}`;
   xlSetCell(ws, ws.getCell(5, 1).address, titleTxt, {size: 11, bold: true, color: 'FF4A148C', fill: 'FFF5F0FF', alignment: {horizontal: 'center', vertical: 'middle', wrapText: true}});
   
   // ===== رأس الجدول =====
