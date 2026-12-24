@@ -1752,8 +1752,44 @@ body.light-mode #summarySchoolType {
   <button class="btn btn-success flex-1 btn-sm" onclick="exportSummaryStatsExcel()">📊 تصدير Excel (بالتنسيقات)</button>
 </div>
 <div class="flex" style="margin-top:6px;">
+  <button class="btn btn-warning flex-1" style="padding:12px;font-weight:bold;" onclick="showPage('page-basic-summary')">📋 خلاصة أساسية</button>
+</div>
+<div class="flex" style="margin-top:6px;">
 <button class="btn btn-outline btn-sm" style="width:100%;" onclick="showPage('page-main')">🔙 العودة</button>
 </div>
+</div>
+<!-- BASIC SUMMARY PAGE -->
+<div class="page" id="page-basic-summary">
+  <h3 style="color:#eab308;">📋 خلاصة أساسية (النموذج الوزاري)</h3>
+  
+  <div class="card" style="border-right-color:#eab308;">
+    <label style="font-size:14px;font-weight:bold;color:#eab308;display:block;margin-bottom:6px;">📅 العام الدراسي:</label>
+    <select id="bsYear" onchange="renderBasicSummary()"></select>
+    
+    <label style="font-size:14px;font-weight:bold;color:#eab308;display:block;margin-top:10px;margin-bottom:6px;">📚 الفصل الدراسي:</label>
+    <select id="bsSemester" onchange="renderBasicSummary()">
+      <option value="1">الأول</option>
+      <option value="2">الثاني</option>
+    </select>
+    
+    <label style="font-size:14px;font-weight:bold;color:#eab308;display:block;margin-top:10px;margin-bottom:6px;">🏫 نوع المدرسة:</label>
+    <select id="bsSchoolType" onchange="renderBasicSummary()">
+      <option value="mixed">🏫 مختلط (ذكور + إناث)</option>
+      <option value="boys">👦 بنين (ذكور فقط)</option>
+      <option value="girls">👧 بنات (إناث فقط)</option>
+    </select>
+  </div>
+  
+  <div id="bsContainer" style="margin-top:10px;background:#e0e0e0;padding:10px;overflow-x:auto;min-height:200px;border-radius:12px;"></div>
+  
+  <div class="flex" style="margin-top:10px;">
+    <button class="btn btn-purple flex-1 btn-sm" onclick="printBasicSummary(false)">🖨️ طباعة / PDF</button>
+    <button class="btn btn-info flex-1 btn-sm" onclick="printBasicSummary(true)">👁️ معاينة</button>
+  </div>
+  <div class="flex" style="margin-top:6px;">
+    <button class="btn btn-success flex-1 btn-sm" onclick="exportBasicSummaryExcel()">📊 تصدير Excel</button>
+  </div>
+  <button class="btn btn-outline btn-sm" onclick="showPage('page-summary')" style="margin-top:10px;">🔙 العودة</button>
 </div>
 <!-- PRIMARY REPORTS -->
 <div class="page" id="page-primary-reports">
@@ -3311,6 +3347,7 @@ function showPage(id) {
   const s = appData.schoolSettings || getDefaultSettings();
   const titles = {
      'page-exam-control': '📋 كشف الكنترول',
+     'page-basic-summary': '📋 خلاصة أساسية',
      'page-top-students': '🏆 قائمة الأوائل',
     'page-login': '🏫 ' + s.name,
     'page-main': '🏫 ' + s.name,
@@ -3331,6 +3368,7 @@ function showPage(id) {
     'page-special-certs': '📜 التاسع + الثالث الثانوي'
   };
   document.getElementById('headerTitle').textContent = titles[id] || '🏫 نظام الرصد';
+  if (id === 'page-basic-summary') initBasicSummary();
   if (id === 'page-settings') loadSettingsUI();
   if (id === 'page-analytics') updateAnalytics();
   if (id === 'page-students') {
@@ -3417,6 +3455,421 @@ function initAppFont() {
   if (select) select.value = saved;
   changeAppFont(saved);
 }
+// ═══════════════════════════════════════════════════════════
+// 📋 خلاصة أساسية — النموذج الوزاري
+// ═══════════════════════════════════════════════════════════
+const BS_SUBJECTS = [
+  { key: 'quran', label: 'قرآن', fullName: 'القرآن الكريم' },
+  { key: 'islamic', label: 'إسلامية', fullName: 'التربية الإسلامية' },
+  { key: 'arabic', label: 'عربي', fullName: 'اللغة العربية' },
+  { key: 'english', label: 'إنجليزي', fullName: 'اللغة الإنجليزية' },
+  { key: 'math', label: 'رياضيات', fullName: 'الرياضيات' },
+  { key: 'social', label: 'اجتماعيات', fullName: 'الاجتماعيات' },
+  { key: 'science', label: 'علوم', fullName: 'العلوم' }
+];
+
+function getBsGenderCols(schoolType) {
+  if (schoolType === 'boys') return ['m', 'total'];
+  if (schoolType === 'girls') return ['f', 'total'];
+  return ['m', 'f', 'total'];
+}
+
+function bsStudentHasAnyNumericGrade(st, year, semNum, gradeNum) {
+  const subjects = getSubjectsForClass(st.class);
+  for (const sub of subjects) {
+    const g = getGradesForStudent(st.id, year, semNum, gradeNum, sub);
+    if (typeof g.exam1 === 'number') return true;
+    if (typeof g.exam2 === 'number') return true;
+  }
+  return false;
+}
+
+function bsSubjectTotal(st, year, semNum, gradeNum, sub) {
+  const g = getGradesForStudent(st.id, year, semNum, gradeNum, sub);
+  const e1 = typeof g.exam1 === 'number' ? g.exam1 : 0;
+  const e2 = typeof g.exam2 === 'number' ? g.exam2 : 0;
+  return e1 + e2;
+}
+
+function calculateBasicSummary(year, semester, schoolType) {
+  const semNum = parseInt(semester);
+  const genderCols = getBsGenderCols(schoolType);
+  const gradesData = [];
+  
+  for (let gradeNum = 1; gradeNum <= 9; gradeNum++) {
+    let allStudents = appData.students.filter(s => s.year == year && s.class == gradeNum);
+    if (schoolType === 'boys') allStudents = allStudents.filter(s => s.gender === 'ذكر');
+    else if (schoolType === 'girls') allStudents = allStudents.filter(s => s.gender === 'أنثى');
+    
+    const boysList = allStudents.filter(s => s.gender === 'ذكر');
+    const girlsList = allStudents.filter(s => s.gender === 'أنثى');
+    
+    const boysSections = new Set(boysList.map(s => s.section || DEFAULT_SECTION)).size;
+    const girlsSections = new Set(girlsList.map(s => s.section || DEFAULT_SECTION)).size;
+    const totalSections = new Set(allStudents.map(s => s.section || DEFAULT_SECTION)).size;
+    
+    const boysPresentList = boysList.filter(st => bsStudentHasAnyNumericGrade(st, year, semNum, gradeNum));
+    const girlsPresentList = girlsList.filter(st => bsStudentHasAnyNumericGrade(st, year, semNum, gradeNum));
+    
+    const boysPassedList = boysPresentList.filter(st => getStudentResult(st, year, 'sem' + semNum).studentPass);
+    const girlsPassedList = girlsPresentList.filter(st => getStudentResult(st, year, 'sem' + semNum).studentPass);
+    
+    const subjects = getSubjectsForClass(gradeNum);
+    const subjectStats = {};
+    BS_SUBJECTS.forEach(sd => {
+      if (!subjects.includes(sd.fullName)) {
+        subjectStats[sd.key] = { passed: null, failed: null };
+        return;
+      }
+      const bPass = boysPresentList.filter(st => bsSubjectTotal(st, year, semNum, gradeNum, sd.fullName) >= 25).length;
+      const gPass = girlsPresentList.filter(st => bsSubjectTotal(st, year, semNum, gradeNum, sd.fullName) >= 25).length;
+      const totalPass = bPass + gPass;
+      const totalPresent = boysPresentList.length + girlsPresentList.length;
+      subjectStats[sd.key] = { passed: totalPass, failed: totalPresent - totalPass };
+    });
+    
+    gradesData.push({
+      gradeNum,
+      sections: { m: boysSections, f: girlsSections, total: totalSections },
+      enrolled: { m: boysList.length, f: girlsList.length, total: allStudents.length },
+      absent: { m: boysList.length - boysPresentList.length, f: girlsList.length - girlsPresentList.length, total: allStudents.length - (boysPresentList.length + girlsPresentList.length) },
+      present: { m: boysPresentList.length, f: girlsPresentList.length, total: boysPresentList.length + girlsPresentList.length },
+      passed: { m: boysPassedList.length, f: girlsPassedList.length, total: boysPassedList.length + girlsPassedList.length },
+      failed: { m: boysPresentList.length - boysPassedList.length, f: girlsPresentList.length - girlsPassedList.length, total: (boysPresentList.length + girlsPresentList.length) - (boysPassedList.length + girlsPassedList.length) },
+      subjectStats,
+      reportsCount: totalSections * subjects.length
+    });
+  }
+  
+  const totals = {
+    sections: { m: 0, f: 0, total: 0 },
+    enrolled: { m: 0, f: 0, total: 0 },
+    absent: { m: 0, f: 0, total: 0 },
+    present: { m: 0, f: 0, total: 0 },
+    passed: { m: 0, f: 0, total: 0 },
+    failed: { m: 0, f: 0, total: 0 },
+    subjectStats: {},
+    reportsCount: 0
+  };
+  BS_SUBJECTS.forEach(sd => { totals.subjectStats[sd.key] = { passed: 0, failed: 0 }; });
+  
+  gradesData.forEach(g => {
+    ['sections', 'enrolled', 'absent', 'present', 'passed', 'failed'].forEach(k => {
+      totals[k].m += g[k].m; totals[k].f += g[k].f; totals[k].total += g[k].total;
+    });
+    totals.reportsCount += g.reportsCount;
+    BS_SUBJECTS.forEach(sd => {
+      if (g.subjectStats[sd.key].passed !== null) {
+        totals.subjectStats[sd.key].passed += g.subjectStats[sd.key].passed;
+        totals.subjectStats[sd.key].failed += g.subjectStats[sd.key].failed;
+      }
+    });
+  });
+  
+  return { gradesData, totals, genderCols };
+}
+
+function getBsPassRate(passed, present) {
+  if (!present) return '0.0%';
+  return ((passed / present) * 100).toFixed(1) + '%';
+}
+
+function initBasicSummary() {
+  const yS = document.getElementById('bsYear');
+  if (yS.options.length === 0) {
+    yS.innerHTML = appData.years.map(y => `<option value="${y}">${y}</option>`).join('');
+    if (appData.years.includes('2026')) yS.value = '2026';
+  }
+  const stS = document.getElementById('bsSchoolType');
+  if (stS && appData.schoolSettings && appData.schoolSettings.schoolType) {
+    stS.value = appData.schoolSettings.schoolType;
+  }
+  renderBasicSummary();
+}
+
+function renderBasicSummary() {
+  const year = document.getElementById('bsYear').value;
+  const semester = document.getElementById('bsSemester').value;
+  const schoolType = document.getElementById('bsSchoolType').value;
+  const container = document.getElementById('bsContainer');
+  if (!year) { container.innerHTML = '<p style="text-align:center;color:#7a8ba8;padding:20px;">اختر العام الدراسي</p>'; return; }
+  
+  const data = calculateBasicSummary(year, semester, schoolType);
+  const s = appData.schoolSettings || getDefaultSettings();
+  const yearText = getAcademicYearText(year);
+  const cols = data.genderCols;
+  const colSpan6 = cols.length * 6;
+  
+  const gradeLabel = (n) => getOrdinal(n);
+  
+  let row2 = '<tr>';
+  ['عدد الشعب', 'المقيدون', 'غاب', 'حضر', 'نجح', 'رسب'].forEach(lbl => {
+    row2 += `<th colspan="${cols.length}" style="background:#e07b39;color:#fff;border:1px solid #000;padding:2px;font-size:9px;">${lbl}</th>`;
+  });
+  BS_SUBJECTS.forEach(sd => {
+    row2 += `<th colspan="2" style="background:#e07b39;color:#fff;border:1px solid #000;padding:2px;font-size:9px;">${sd.label}</th>`;
+  });
+  row2 += '</tr>';
+  
+  let row3 = '<tr>';
+  for (let i = 0; i < 6; i++) {
+    cols.forEach(c => {
+      const lbl = c === 'm' ? 'ذ' : c === 'f' ? 'أ' : 'مجموع';
+      row3 += `<th style="background:#a8d5e8;border:1px solid #000;padding:1px;font-size:8px;">${lbl}</th>`;
+    });
+  }
+  BS_SUBJECTS.forEach(() => {
+    row3 += `<th style="background:#a8d5e8;border:1px solid #000;padding:1px;font-size:8px;">نجح</th>`;
+    row3 += `<th style="background:#a8d5e8;border:1px solid #000;padding:1px;font-size:8px;">رسب</th>`;
+  });
+  row3 += '</tr>';
+  
+  const buildRow = (g, isTotal) => {
+    let cells = '';
+    const num = isTotal ? 'الإجمالي' : g.gradeNum;
+    const lbl = isTotal ? 'الإجمالي' : gradeLabel(g.gradeNum);
+    cells += `<td style="border:1px solid #000;padding:2px;text-align:center;font-weight:bold;font-size:9px;background:#f0f0f0;">${num}</td>`;
+    cells += `<td style="border:1px solid #000;padding:2px;text-align:center;font-weight:bold;font-size:9px;background:#f0f0f0;white-space:nowrap;">${lbl}</td>`;
+    ['sections', 'enrolled', 'absent', 'present', 'passed', 'failed'].forEach(key => {
+      cols.forEach(c => {
+        cells += `<td style="border:1px solid #000;padding:1px;text-align:center;font-size:9px;">${g[key][c] || 0}</td>`;
+      });
+    });
+    cells += `<td style="border:1px solid #000;padding:1px;text-align:center;font-size:9px;background:#fff8e1;font-weight:bold;">${getBsPassRate(g.passed.total, g.present.total)}</td>`;
+    BS_SUBJECTS.forEach(sd => {
+      const stat = g.subjectStats[sd.key];
+      if (stat.passed === null) {
+        cells += `<td style="border:1px solid #000;padding:1px;text-align:center;font-size:9px;color:#999;">—</td>`;
+        cells += `<td style="border:1px solid #000;padding:1px;text-align:center;font-size:9px;color:#999;">—</td>`;
+      } else {
+        cells += `<td style="border:1px solid #000;padding:1px;text-align:center;font-size:9px;color:#1e7e34;font-weight:bold;">${stat.passed}</td>`;
+        cells += `<td style="border:1px solid #000;padding:1px;text-align:center;font-size:9px;color:#b33636;font-weight:bold;">${stat.failed}</td>`;
+      }
+    });
+    cells += `<td style="border:1px solid #000;padding:1px;text-align:center;font-size:9px;background:#e3edfb;font-weight:bold;">${g.reportsCount || 0}</td>`;
+    return `<tr>${cells}</tr>`;
+  };
+  
+  let body = '';
+  data.gradesData.forEach(g => { body += buildRow(g, false); });
+  body += buildRow(data.totals, true);
+  
+  const html = `
+    <div class="bs-print-page" style="background:#fff;padding:10px;border-radius:6px;min-width:1400px;font-family:'Cairo','Tajawal',Arial,sans-serif;color:#000;direction:rtl;">
+      <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:bold;margin-bottom:5px;line-height:1.5;">
+        <div style="text-align:right;">
+          <div>وزارة التربية والتعليم</div>
+          <div>مكتب التربية والتعليم م/ ${s.governorate || '—'}</div>
+          <div>إدارة التربية والتعليم م/ ${s.district || '—'}</div>
+        </div>
+        <div style="text-align:left;">
+          <div>المدرسة: ${s.name || '—'}</div>
+          <div>المنطقة: ${s.district || '—'}</div>
+          <div>التاريخ: ${new Date().toLocaleDateString('ar-EG')}</div>
+        </div>
+      </div>
+      
+      <div style="text-align:center;font-size:13px;font-weight:bold;color:#1a4b7a;margin:8px 0;padding:5px;background:#f0f8ff;border:1.5px solid #1a4b7a;border-radius:4px;">
+        خلاصة رصد النتيجة الفصلية لمرحلة التعليم الأساسي للعام الدراسي: ${yearText}
+      </div>
+      
+      <div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;min-width:1400px;table-layout:auto;font-size:9px;">
+          <thead>
+            <tr style="background:#5b9bd5;color:#fff;">
+              <th rowspan="3" style="border:1px solid #000;padding:3px;font-size:9px;">الرقم</th>
+              <th rowspan="3" style="border:1px solid #000;padding:3px;font-size:9px;">الصف</th>
+              <th colspan="${colSpan6}" style="border:1px solid #000;padding:3px;font-size:9px;">عدد الطلاب</th>
+              <th rowspan="3" style="border:1px solid #000;padding:3px;font-size:9px;">نسبة النجاح</th>
+              <th colspan="14" style="border:1px solid #000;padding:3px;font-size:9px;">النتيجة التحليلية</th>
+              <th rowspan="3" style="border:1px solid #000;padding:3px;font-size:9px;">عدد الكشوفات</th>
+            </tr>
+            ${row2}${row3}
+          </thead>
+          <tbody>${body}</tbody>
+        </table>
+      </div>
+      
+      <div style="display:flex;justify-content:space-between;margin-top:20px;font-size:10px;font-weight:bold;">
+        <div>مدير المدرسة: ${s.principalName || '................'}</div>
+        <div>التوقيع: ................</div>
+        <div>نسبة النجاح العامة: ${getBsPassRate(data.totals.passed.total, data.totals.present.total)}</div>
+        <div>الختم</div>
+      </div>
+    </div>`;
+  
+  container.innerHTML = html;
+  showToast('✅ تم إنشاء الخلاصة');
+}
+
+function printBasicSummary(isPreview) {
+  const container = document.getElementById('bsContainer');
+  if (!container || !container.innerHTML.trim()) { showToast('⚠️ لا توجد خلاصة', true); return; }
+  
+  const html = container.innerHTML;
+  const win = window.open('', '_blank', 'width=1500,height=900');
+  if (!win) { showToast('⚠️ يرجى السماح بالنوافذ', true); return; }
+  
+  win.document.write(`<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="UTF-8">
+  <title>خلاصة أساسية</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family: 'Cairo', 'Tajawal', Arial, sans-serif; background:#fff; padding:10px; }
+    .toolbar { text-align:center; padding:10px; background:#f0f8ff; border-radius:10px; margin-bottom:10px; position:sticky; top:0; z-index:100; }
+    .toolbar button { padding:10px 25px; font-size:14px; font-weight:bold; cursor:pointer; background:#1a4b7a; color:#fff; border:none; border-radius:8px; margin:0 4px; font-family:inherit; }
+    .toolbar button.close-btn { background:#6c757d; }
+    .bs-print-page { box-shadow:none !important; border-radius:0 !important; margin:0 !important; padding:5px !important; }
+    @media print {
+      .toolbar { display:none !important; }
+      body { padding:0; margin:0; }
+      @page { size: A3 landscape; margin: 0.4cm; }
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    }
+  </style></head><body>
+  <div class="toolbar">
+    <button onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+    <button class="close-btn" onclick="window.close()">❌ إغلاق</button>
+  </div>
+  ${html}
+  ${!isPreview ? '<script>setTimeout(function(){try{window.print()}catch(e){}},800);<\/script>' : ''}
+  </body></html>`);
+  win.document.close();
+  showToast(isPreview ? '👁️ معاينة' : '🖨️ جاري الطباعة');
+}
+
+async function exportBasicSummaryExcel() {
+  const year = document.getElementById('bsYear').value;
+  const semester = document.getElementById('bsSemester').value;
+  const schoolType = document.getElementById('bsSchoolType').value;
+  if (!year) { showToast('⚠️ اختر العام الدراسي', true); return; }
+  
+  showToast('⏳ جاري تجهيز الملف...');
+  await new Promise(r => setTimeout(r, 50));
+  
+  const data = calculateBasicSummary(year, semester, schoolType);
+  const s = appData.schoolSettings || getDefaultSettings();
+  const yearText = getAcademicYearText(year);
+  const cols = data.genderCols;
+  const colSpan6 = cols.length * 6;
+  
+  const nCols = 2 + colSpan6 + 1 + 14 + 1;
+  
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('خلاصة أساسية', {
+    pageSetup: { paperSize: 8, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0 }
+  });
+  ws.views = [{ rightToLeft: true }];
+  
+  const colWidths = [5, 10];
+  for (let i = 0; i < 6; i++) for (let j = 0; j < cols.length; j++) colWidths.push(6);
+  colWidths.push(7);
+  for (let i = 0; i < 14; i++) colWidths.push(4);
+  colWidths.push(6);
+  ws.columns = colWidths.map(w => ({ width: w }));
+  
+  ws.getRow(1).height = 18;
+  ws.getRow(2).height = 18;
+  ws.getRow(3).height = 18;
+  xlSetCell(ws, 'A1', 'وزارة التربية والتعليم', { size: 10, bold: true, border: false, alignment: { horizontal: 'right' } });
+  xlSetCell(ws, 'A2', `مكتب التربية والتعليم م/ ${s.governorate || '—'}`, { size: 9, border: false, alignment: { horizontal: 'right' } });
+  xlSetCell(ws, 'A3', `إدارة التربية والتعليم م/ ${s.district || '—'}`, { size: 9, border: false, alignment: { horizontal: 'right' } });
+  
+  ws.mergeCells(1, nCols - 2, 1, nCols);
+  ws.mergeCells(2, nCols - 2, 2, nCols);
+  ws.mergeCells(3, nCols - 2, 3, nCols);
+  xlSetCell(ws, ws.getCell(1, nCols - 2).address, `المدرسة: ${s.name || '—'}`, { size: 10, bold: true, border: false, alignment: { horizontal: 'left' } });
+  xlSetCell(ws, ws.getCell(2, nCols - 2).address, `المنطقة: ${s.district || '—'}`, { size: 9, border: false, alignment: { horizontal: 'left' } });
+  xlSetCell(ws, ws.getCell(3, nCols - 2).address, `التاريخ: ${new Date().toLocaleDateString('ar-EG')}`, { size: 9, border: false, alignment: { horizontal: 'left' } });
+  
+  ws.getRow(4).height = 22;
+  ws.mergeCells(4, 1, 4, nCols);
+  xlSetCell(ws, ws.getCell(4, 1).address, `خلاصة رصد النتيجة الفصلية لمرحلة التعليم الأساسي للعام الدراسي: ${yearText}`, { size: 12, bold: true, color: XL_ARGB.primary, fill: XL_ARGB.titleBg });
+  
+  const h1 = 5, h2 = 6, h3 = 7;
+  ws.getRow(h1).height = 25;
+  ws.getRow(h2).height = 25;
+  ws.getRow(h3).height = 20;
+  
+  let c = 1;
+  ws.mergeCells(h1, c, h3, c);
+  xlSetCell(ws, ws.getCell(h1, c).address, 'الرقم', { size: 9, bold: true, color: 'FFFFFFFF', fill: 'FF5B9BD5' }); c++;
+  ws.mergeCells(h1, c, h3, c);
+  xlSetCell(ws, ws.getCell(h1, c).address, 'الصف', { size: 9, bold: true, color: 'FFFFFFFF', fill: 'FF5B9BD5' }); c++;
+  
+  ws.mergeCells(h1, c, h1, c + colSpan6 - 1);
+  xlSetCell(ws, ws.getCell(h1, c).address, 'عدد الطلاب', { size: 9, bold: true, color: 'FFFFFFFF', fill: 'FF5B9BD5' });
+  const groupLabels = ['عدد الشعب', 'المقيدون', 'غاب', 'حضر', 'نجح', 'رسب'];
+  groupLabels.forEach((lbl) => {
+    ws.mergeCells(h2, c, h2, c + cols.length - 1);
+    xlSetCell(ws, ws.getCell(h2, c).address, lbl, { size: 9, bold: true, color: 'FFFFFFFF', fill: 'FFE07B39' });
+    cols.forEach((col, i) => {
+      const sub = col === 'm' ? 'ذ' : col === 'f' ? 'أ' : 'مجموع';
+      xlSetCell(ws, ws.getCell(h3, c + i).address, sub, { size: 8, bold: true, fill: 'FFA8D5E8' });
+    });
+    c += cols.length;
+  });
+  
+  ws.mergeCells(h1, c, h3, c);
+  xlSetCell(ws, ws.getCell(h1, c).address, 'نسبة النجاح', { size: 9, bold: true, color: 'FFFFFFFF', fill: 'FF5B9BD5' }); c++;
+  
+  ws.mergeCells(h1, c, h1, c + 13);
+  xlSetCell(ws, ws.getCell(h1, c).address, 'النتيجة التحليلية', { size: 9, bold: true, color: 'FFFFFFFF', fill: 'FF5B9BD5' });
+  BS_SUBJECTS.forEach(sd => {
+    ws.mergeCells(h2, c, h2, c + 1);
+    xlSetCell(ws, ws.getCell(h2, c).address, sd.label, { size: 9, bold: true, color: 'FFFFFFFF', fill: 'FFE07B39' });
+    xlSetCell(ws, ws.getCell(h3, c).address, 'نجح', { size: 8, bold: true, fill: 'FFA8D5E8' });
+    xlSetCell(ws, ws.getCell(h3, c + 1).address, 'رسب', { size: 8, bold: true, fill: 'FFA8D5E8' });
+    c += 2;
+  });
+  
+  ws.mergeCells(h1, c, h3, c);
+  xlSetCell(ws, ws.getCell(h1, c).address, 'عدد الكشوفات', { size: 9, bold: true, color: 'FFFFFFFF', fill: 'FF5B9BD5' });
+  
+  const writeRow = (rowIdx, g, isTotal) => {
+    ws.getRow(rowIdx).height = 18;
+    let cc = 1;
+    xlSetCell(ws, ws.getCell(rowIdx, cc).address, isTotal ? 'الإجمالي' : g.gradeNum, { size: 9, bold: true, fill: isTotal ? 'FFE8EEF7' : null }); cc++;
+    xlSetCell(ws, ws.getCell(rowIdx, cc).address, isTotal ? 'الإجمالي' : getOrdinal(g.gradeNum), { size: 9, bold: true, fill: isTotal ? 'FFE8EEF7' : null }); cc++;
+    
+    ['sections', 'enrolled', 'absent', 'present', 'passed', 'failed'].forEach(key => {
+      cols.forEach(col => {
+        xlSetCell(ws, ws.getCell(rowIdx, cc).address, g[key][col] || 0, { size: 9, fill: isTotal ? 'FFE8EEF7' : null });
+        cc++;
+      });
+    });
+    
+    xlSetCell(ws, ws.getCell(rowIdx, cc).address, getBsPassRate(g.passed.total, g.present.total), { size: 9, bold: true, fill: XL_ARGB.yellow });
+    cc++;
+    
+    BS_SUBJECTS.forEach(sd => {
+      const stat = g.subjectStats[sd.key];
+      if (stat.passed === null) {
+        xlSetCell(ws, ws.getCell(rowIdx, cc).address, '—', { size: 9, color: 'FF999999', fill: isTotal ? 'FFE8EEF7' : null }); cc++;
+        xlSetCell(ws, ws.getCell(rowIdx, cc).address, '—', { size: 9, color: 'FF999999', fill: isTotal ? 'FFE8EEF7' : null }); cc++;
+      } else {
+        xlSetCell(ws, ws.getCell(rowIdx, cc).address, stat.passed, { size: 9, bold: true, color: XL_ARGB.green, fill: isTotal ? 'FFE8EEF7' : null }); cc++;
+        xlSetCell(ws, ws.getCell(rowIdx, cc).address, stat.failed, { size: 9, bold: true, color: XL_ARGB.red, fill: isTotal ? 'FFE8EEF7' : null }); cc++;
+      }
+    });
+    
+    xlSetCell(ws, ws.getCell(rowIdx, cc).address, g.reportsCount || 0, { size: 9, bold: true, fill: XL_ARGB.primaryLight });
+  };
+  
+  let dRow = 8;
+  data.gradesData.forEach(g => { writeRow(dRow, g, false); dRow++; });
+  writeRow(dRow, data.totals, true);
+  
+  dRow += 2;
+  ws.getRow(dRow).height = 25;
+  ws.mergeCells(dRow, 1, dRow, Math.floor(nCols / 2));
+  ws.mergeCells(dRow, Math.floor(nCols / 2) + 1, dRow, nCols);
+  xlSetCell(ws, ws.getCell(dRow, 1).address, `مدير المدرسة: ${s.principalName || '................'}`, { size: 10, bold: true, border: false });
+  xlSetCell(ws, ws.getCell(dRow, Math.floor(nCols / 2) + 1).address, `نسبة النجاح العامة: ${getBsPassRate(data.totals.passed.total, data.totals.present.total)}  |  التوقيع: ................  |  الختم`, { size: 10, bold: true, border: false });
+  
+  const fileName = `خلاصة_أساسية_${year}_${semester === '1' ? 'ف1' : 'ف2'}.xlsx`;
+  if (await xlSaveWorkbook(wb, fileName)) showToast('📊 تم تصدير الخلاصة بنجاح');
+}
+
 // ═══════════════════════════════════════════════════════════
 // 📱 شريط التنقل السفلي
 // ═══════════════════════════════════════════════════════════
