@@ -1591,10 +1591,14 @@ body.light-mode #summarySchoolType {
 <option value="1" selected>الفصل الدراسي الأول</option>
 <option value="2">الفصل الدراسي الثاني</option>
 </select>
-<div class="flex">
+<div class="flex" style="gap:6px;">
 <label style="display:flex; align-items:center; gap:6px; font-size:14px; flex:1; padding:8px 12px; background:#16213a; border-radius:8px; cursor:pointer; color:#e0e6f0;">
 <input type="checkbox" id="showRank" onchange="updateReportOptions()" style="width:auto;" />
 🏆 إظهار الترتيب
+</label>
+<label style="display:flex; align-items:center; gap:6px; font-size:14px; flex:1; padding:8px 12px; background:#16213a; border-radius:8px; cursor:pointer; color:#4ade80;">
+<input type="checkbox" id="showResult" checked onchange="updateReportOptions()" style="width:auto;" />
+✅ إظهار النتيجة
 </label>
 </div>
 <div style="margin:8px 0;">
@@ -5976,6 +5980,7 @@ function showReportResult() {
     const semester = document.getElementById('reportSemester').value;
     const studentName = document.getElementById('reportStudentName').value.trim();
     const showRank = document.getElementById('showRank').checked;
+    const showResult = document.getElementById('showResult') ? document.getElementById('showResult').checked : true;
     const orderMode = document.getElementById('reportOrder') ? document.getElementById('reportOrder').value : 'default';
     let students = getStudentsByClass(classNum, year, sectionNum);
     if (studentName) students = students.filter(st => st.name.includes(studentName));
@@ -5997,7 +6002,8 @@ function showReportResult() {
     const col2 = semester === '1' ? 'نصف العام' : 'نهاية العام';
     let headerRow = '<tr class="header-row"><th rowspan="2">م</th><th rowspan="2">اسم الطالب رباعياً</th>';
 subjects.forEach(sub => { headerRow += `<th colspan="3">${sub}</th>`; });
-headerRow += `<th rowspan="2">المجموع</th><th rowspan="2">النتيجة</th>`;
+headerRow += `<th rowspan="2">المجموع</th>`;
+if (showResult) headerRow += `<th rowspan="2">النتيجة</th>`;
 if (showRank) headerRow += `<th rowspan="2">الترتيب</th>`;
 headerRow += `</tr>`;
 let subHR = '<tr class="header-row">';
@@ -6037,7 +6043,8 @@ subHR += `</tr>`;
   }
   rankCell = `<td class="${rc}">${rankLabel}</td>`;
 }
-        bodyRows += `<tr><td class="num-col">${idx + 1}</td><td class="student-name">${st.name}</td>${cells}<td class="total-all">${totalAll}</td><td class="${studentPass ? 'pass-cell' : 'fail-cell'}">${studentPass ? 'ناجح' : 'راسب'}</td>${rankCell}</tr>`;
+        const resultCell = showResult ? `<td class="${studentPass ? 'pass-cell' : 'fail-cell'}">${studentPass ? 'ناجح' : 'راسب'}</td>` : '';
+bodyRows += `<tr><td class="num-col">${idx + 1}</td><td class="student-name">${st.name}</td>${cells}<td class="total-all">${totalAll}</td>${resultCell}${rankCell}</tr>`;
     });
     const classLabel = classNum === 'all' ? 'جميع الصفوف' : getClassLabelArabic(classNum);
 const extra = sectionNum === 'all' ? 'جميع الشعب' : `شعبة ${sectionNum}`;
@@ -6486,6 +6493,7 @@ function printReport(isPreview) {
     const semester = document.getElementById('reportSemester').value;
     const studentName = document.getElementById('reportStudentName').value.trim();
     const showRank = document.getElementById('showRank').checked;
+    const showResult = document.getElementById('showResult') ? document.getElementById('showResult').checked : true;
     let students = getStudentsByClass(classNum, year, sectionNum);
     if (studentName) students = students.filter(st => st.name.includes(studentName));
     if (students.length === 0) { showToast('⚠️ لا بيانات'); return; }
@@ -6527,7 +6535,8 @@ function printReport(isPreview) {
         ${studentName ? `<div style="text-align:center;font-size:10px;color:#555;margin:3px 0;">الطالب: ${studentName}</div>` : ''}`;
     let hR = '<tr class="header-row"><th rowspan="2">م</th><th rowspan="2">اسم الطالب رباعياً</th>';
 subjects.forEach(sub => { hR += `<th colspan="3">${sub}</th>`; });
-hR += `<th rowspan="2">المجموع</th><th rowspan="2">النتيجة</th>`;
+hR += `<th rowspan="2">المجموع</th>`;
+if (showResult) hR += `<th rowspan="2">النتيجة</th>`;
 if (showRank) hR += `<th rowspan="2">الترتيب</th>`;
 hR += `</tr>`;
 let shR = '<tr class="header-row">';
@@ -6571,7 +6580,8 @@ pages.forEach((pageStudents, pageIdx) => {
   }
   rc = `<td class="${cls}">${rankLabel}</td>`;
 }
-            bodyRows += `<tr><td class="num-col">${globalIndex}</td><td class="student-name">${st.name}</td>${cells}<td class="total-all">${totalAll}</td><td class="${sp ? 'pass-cell' : 'fail-cell'}">${sp ? 'ناجح' : 'راسب'}</td>${rc}</tr>`;
+            const resultCellPrint = showResult ? `<td class="${sp ? 'pass-cell' : 'fail-cell'}">${sp ? 'ناجح' : 'راسب'}</td>` : '';
+bodyRows += `<tr><td class="num-col">${globalIndex}</td><td class="student-name">${st.name}</td>${cells}<td class="total-all">${totalAll}</td>${resultCellPrint}${rc}</tr>`;
         });
         allPages += `<div class="report-page${pageIdx < pages.length - 1 ? ' page-break' : ''}">${headerHtml}<div class="report-table-container"><table class="final-report-table"><thead>${hR}${shR}</thead><tbody>${bodyRows}</tbody></table></div>${buildPageFooter(pageIdx, pages.length)}</div>`;
     });
