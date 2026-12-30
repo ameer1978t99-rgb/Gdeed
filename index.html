@@ -6658,7 +6658,6 @@ async function exportReportExcel() {
   showToast('⏳ جاري تجهيز الملف...');
   await new Promise(r => setTimeout(r, 50));
 
-  // حساب المجاميع (نفس منطق الطباعة)
   const swt = students.map(st => {
     const subjects = getSubjectsForClass(st.class);
     let totalAll = 0, studentPass = true;
@@ -6672,7 +6671,6 @@ async function exportReportExcel() {
   });
 
   const rankMap = calculateTop5Ranks(swt);
-
   const subjects = getSubjectsForClass(students[0].class);
   const sl = semester === '1' ? 'الفصل الأول' : 'الفصل الثاني';
   const c1 = semester === '1' ? 'المحصلة الأولى' : 'المحصلة الثانية';
@@ -6691,10 +6689,14 @@ async function exportReportExcel() {
   const wb = new ExcelJS.Workbook();
   const PER_PAGE = 20;
   const totalPages = Math.ceil(students.length / PER_PAGE);
+  
+  // 🔍 سجل تشخيصي — افتح Console لرؤيته
+  console.log('🔍 التصدير: ' + students.length + ' طالب → ' + totalPages + ' ورقة');
 
   for (let p = 0; p < totalPages; p++) {
     const pageStudents = swt.slice(p * PER_PAGE, (p + 1) * PER_PAGE);
-    const ws = wb.addWorksheet(totalPages > 1 ? `صفحة ${p + 1}` : 'التقرير', {
+    const sheetName = 'صفحة ' + (p + 1);
+    const ws = wb.addWorksheet(sheetName, {
       pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 1 }
     });
     ws.views = [{ rightToLeft: true }];
@@ -6717,7 +6719,7 @@ async function exportReportExcel() {
     if (studentName) {
       ws.mergeCells(currentRow, 1, currentRow, nCols);
       ws.getRow(currentRow).height = 20;
-      xlSetCell(ws, ws.getCell(currentRow, 1).address, `الطالب: ${studentName}`, {
+      xlSetCell(ws, ws.getCell(currentRow, 1).address, 'الطالب: ' + studentName, {
         size: 10, bold: true, color: XL_ARGB.primary, border: false,
         alignment: { horizontal: 'center', vertical: 'middle' }
       });
@@ -6810,10 +6812,14 @@ async function exportReportExcel() {
 
     xlBuildFooter(ws, dataRow, nCols);
   }
+  
+  // ✅ تحقق نهائي: كم ورقة أُنشئت فعلاً؟
+  const sheetsCount = wb.worksheets.length;
+  console.log('✅ عدد الأوراق في الملف:', sheetsCount);
 
   const fileName = `تقرير_${sl}_${year}_${new Date().toLocaleDateString('ar-EG').replace(/\//g, '-')}.xlsx`;
   if (await xlSaveWorkbook(wb, fileName)) {
-    showToast(`📊 تم التصدير (${totalPages} صفحة × 20 طالب)`);
+    showToast(`📊 تم التصدير — ${students.length} طالب في ${totalPages} ورقة`);
   }
 }
 
