@@ -6649,6 +6649,7 @@ async function exportReportExcel() {
   const semester = document.getElementById('reportSemester').value;
   const studentName = document.getElementById('reportStudentName').value.trim();
   const showRank = document.getElementById('showRank').checked;
+  const showResult = document.getElementById('showResult') ? document.getElementById('showResult').checked : true;
   
   let students = getStudentsByClass(classNum, year, sectionNum);
   if (studentName) students = students.filter(st => st.name.includes(studentName));
@@ -6660,13 +6661,17 @@ async function exportReportExcel() {
   // حساب المجاميع والترتيب
   const swt = students.map(st => {
     const subjects = getSubjectsForClass(st.class);
-    let totalAll = 0;
+    let totalAll = 0, studentPass = true;
     subjects.forEach(sub => {
-      totalAll += getStudentGradeExam1(st.id, year, semester, st.class, sub) +
-                  getStudentGradeExam2(st.id, year, semester, st.class, sub);
+      const total = getStudentGradeExam1(st.id, year, semester, st.class, sub) + getStudentGradeExam2(st.id, year, semester, st.class, sub);
+      totalAll += total;
+      if (total < 25) studentPass = false;
     });
-    return { student: st, totalAll };
+    const maxTotal = subjects.length * 50;
+    const percent = maxTotal > 0 ? (totalAll / maxTotal) * 100 : 0;
+    return { student: st, totalAll, studentPass, percent };
   });
+  
   const sorted = [...swt].sort((a, b) => b.totalAll - a.totalAll);
   const rankMap = {};
   sorted.forEach((item, idx) => { rankMap[item.student.id] = idx + 1; });
@@ -6677,147 +6682,165 @@ async function exportReportExcel() {
   const c2 = semester === '1' ? 'نصف العام' : 'نهاية العام';
   const classLabel = classNum === 'all' ? 'جميع الصفوف' : getClassLabelArabic(classNum);
   const sectionLabel = sectionNum === 'all' ? 'الكل' : sectionNum;
+  const yearText = getAcademicYearText(year);
+  const titleText = semester === '1'
+    ? `كشف رصد درجات المحصلة الأولى وامتحانات الفصل الدراسي الأول للعام الدراسي ${yearText}`
+    : `كشف رصد درجات المحصلة الثانية وامتحانات الفصل الدراسي الثاني للعام الدراسي ${yearText}`;
+  
+  // ✅ تقسيم الطلاب إلى صفحات (20 لكل صفحة — نفس printReport)
+  const PER_PAGE = 20;
+  const pages = [];
+  for (let i = 0; i < students.length; i += PER_PAGE) {
+    pages.push(students.slice(i, i + PER_PAGE));
+  }
   
   // عدد الأعمدة
-  let nCols = 2 + (subjects.length * 3) + 2; // م + الاسم + المواد×3 + المجموع + النتيجة
-  if (showRank) nCols++;
+  let nCols = 2 + (subjects.length * 3) + 1; // م + الاسم + المواد×3 + المجموع
+  if (showResult) nCols++; // النتيجة
+  if (showRank) nCols++; // الترتيب
   
-  // إنشاء ملف Excel
   const wb = new ExcelJS.Workbook();
-  const ws = wb.addWorksheet('التقرير', {
-    pageSetup: {paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0}
-  });
-  ws.views = [{rightToLeft: true}];
   
-  // عرض الأعمدة
-  const colWidths = [5, 24];
-  subjects.forEach(() => colWidths.push(6, 6, 6));
-  colWidths.push(9, 9);
-  if (showRank) colWidths.push(10);
-  ws.columns = colWidths.map(w => ({width: w}));
-  
-  // عنوان التقرير
-  const semTitle = semester === '1'
-    ? `كشف رصد درجات المحصلات الأولى وامتحانات الفصل الدراسي الأول للعام الدراسي ${getAcademicYearText(year)}`
-    : `كشف رصد درجات المحصلات الثانية وامتحانات الفصل الدراسي الثاني للعام الدراسي ${getAcademicYearText(year)}`;
-  
-  // ===== الترويسة =====
-  let currentRow = xlBuildHeader(ws, {
-    yearText: year,
-    classLabel: classLabel,
-    sectionLabel: sectionLabel,
-    titleText: semTitle,
-    headerColsCount: nCols
-  });
-  
-  // سطر البحث عن طالب (إن وجد)
-  if (studentName) {
-    ws.mergeCells(currentRow, 1, currentRow, nCols);
-    ws.getRow(currentRow).height = 20;
-    xlSetCell(ws, ws.getCell(currentRow, 1).address, `الطالب: ${studentName}`, {
-      size: 10, bold: true, color: XL_ARGB.primary, border: false,
-      alignment: {horizontal: 'center', vertical: 'middle'}
+  // ✅ إنشاء ورقة Excel مستقلة لكل صفحة
+  pages.forEach((pageStudents, pageIdx) => {
+    const sheetName = 'صفحة ' + (pageIdx + 1);
+    const ws = wb.addWorksheet(sheetName, {
+      pageSetup: {
+        paperSize: 9, // A4
+        orientation: 'landscape',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 1,
+        margins: { left: 0.3, right: 0.3, top: 0.3, bottom: 0.3, header: 0.2, footer: 0.2 }
+      }
     });
-    currentRow++;
-  }
-  
-  // ===== رأس الجدول (صفّان) =====
-  ws.getRow(currentRow).height = 42;
-  ws.getRow(currentRow + 1).height = 50;
-  
-  let col = 1;
-  // م
-  ws.mergeCells(currentRow, col, currentRow + 1, col);
-  xlSetCell(ws, ws.getCell(currentRow, col).address, 'م', {size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue});
-  col++;
-  // الاسم
-  ws.mergeCells(currentRow, col, currentRow + 1, col);
-  xlSetCell(ws, ws.getCell(currentRow, col).address, 'اسم الطالب رباعياً', {size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue});
-  col++;
-  
-  // المواد (3 أعمدة لكل مادة)
-  subjects.forEach(sub => {
-    ws.mergeCells(currentRow, col, currentRow, col + 2);
-    xlSetCell(ws, ws.getCell(currentRow, col).address, sub, {size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue});
-    xlSetCell(ws, ws.getCell(currentRow + 1, col).address, c1, {size: 8, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue, rotation: 90});
-    xlSetCell(ws, ws.getCell(currentRow + 1, col + 1).address, c2, {size: 8, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue, rotation: 90});
-    xlSetCell(ws, ws.getCell(currentRow + 1, col + 2).address, 'المجموع', {size: 8, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue, rotation: 90});
-    col += 3;
-  });
-  
-  // المجموع
-  ws.mergeCells(currentRow, col, currentRow + 1, col);
-  xlSetCell(ws, ws.getCell(currentRow, col).address, 'المجموع', {size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue});
-  col++;
-  // النتيجة
-  ws.mergeCells(currentRow, col, currentRow + 1, col);
-  xlSetCell(ws, ws.getCell(currentRow, col).address, 'النتيجة', {size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue});
-  col++;
-  // الترتيب
-  if (showRank) {
-    ws.mergeCells(currentRow, col, currentRow + 1, col);
-    xlSetCell(ws, ws.getCell(currentRow, col).address, 'الترتيب', {size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue});
-  }
-  
-  // ===== صفوف الطلاب =====
-  let dataRow = currentRow + 2;
-  students.forEach((st, idx) => {
-    ws.getRow(dataRow).height = 20;
-    const sSubjects = getSubjectsForClass(st.class);
-    let totalAll = 0, sp = true;
-    let c = 1;
+    ws.views = [{ rightToLeft: true }];
     
-    xlSetCell(ws, ws.getCell(dataRow, c).address, idx + 1, {size: 10, bold: true});
-    c++;
-    xlSetCell(ws, ws.getCell(dataRow, c).address, st.name, {
-      size: 10, bold: true,
-      alignment: {horizontal: 'right', vertical: 'middle'}
-    });
-    c++;
+    // عرض الأعمدة
+    const colWidths = [5, 24];
+    subjects.forEach(() => colWidths.push(6, 6, 6));
+    colWidths.push(9);
+    if (showResult) colWidths.push(9);
+    if (showRank) colWidths.push(10);
+    ws.columns = colWidths.map(w => ({ width: w }));
     
-    sSubjects.forEach(sub => {
-      const e1 = getStudentGradeExam1(st.id, year, semester, st.class, sub);
-      const e2 = getStudentGradeExam2(st.id, year, semester, st.class, sub);
-      totalAll += e1 + e2;
-      if (e1 + e2 < 25) sp = false;
-      xlSetCell(ws, ws.getCell(dataRow, c).address, e1, {size: 10});
-      xlSetCell(ws, ws.getCell(dataRow, c + 1).address, e2, {size: 10});
-      xlSetCell(ws, ws.getCell(dataRow, c + 2).address, e1 + e2, {size: 10, bold: true});
-      c += 3;
+    // ═══ الترويسة الرسمية ═══
+    let currentRow = xlBuildHeader(ws, {
+      yearText: year,
+      classLabel: classLabel,
+      sectionLabel: sectionLabel,
+      titleText: titleText,
+      headerColsCount: nCols
     });
     
-    // المجموع
-    xlSetCell(ws, ws.getCell(dataRow, c).address, totalAll, {size: 10, bold: true, fill: XL_ARGB.primaryLight});
-    c++;
-    
-    // النتيجة
-    xlSetCell(ws, ws.getCell(dataRow, c).address, sp ? 'ناجح' : 'راسب', {
-      size: 10, bold: true,
-      color: sp ? XL_ARGB.green : XL_ARGB.red,
-      fill: sp ? 'FFE3F5E9' : 'FFFDE8E8'
-    });
-    c++;
-    
-    // الترتيب
-    if (showRank) {
-      const rk = rankMap[st.id] || '-';
-      let rankFill = XL_ARGB.yellow, rankColor = 'FFB8860B';
-      if (rk === 1) { rankFill = XL_ARGB.gold; rankColor = 'FF000000'; }
-      else if (rk === 2) { rankFill = XL_ARGB.silver; rankColor = 'FF000000'; }
-      else if (rk === 3) { rankFill = XL_ARGB.bronze; rankColor = 'FFFFFFFF'; }
-      xlSetCell(ws, ws.getCell(dataRow, c).address, rk, {size: 10, bold: true, color: rankColor, fill: rankFill});
+    // صف بحث الطالب (إن وجد)
+    if (studentName) {
+      ws.mergeCells(currentRow, 1, currentRow, nCols);
+      ws.getRow(currentRow).height = 20;
+      xlSetCell(ws, ws.getCell(currentRow, 1).address, `الطالب: ${studentName}`, {
+        size: 10, bold: true, color: XL_ARGB.primary, border: false,
+        alignment: { horizontal: 'center', vertical: 'middle' }
+      });
+      currentRow++;
     }
     
-    dataRow++;
+    // ═══ رأس الجدول (صفّان) ═══
+    ws.getRow(currentRow).height = 42;
+    ws.getRow(currentRow + 1).height = 50;
+    
+    let col = 1;
+    ws.mergeCells(currentRow, col, currentRow + 1, col);
+    xlSetCell(ws, ws.getCell(currentRow, col).address, 'م', { size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue });
+    col++;
+    ws.mergeCells(currentRow, col, currentRow + 1, col);
+    xlSetCell(ws, ws.getCell(currentRow, col).address, 'اسم الطالب رباعياً', { size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue });
+    col++;
+    
+    // المواد (3 أعمدة لكل مادة)
+    subjects.forEach(sub => {
+      ws.mergeCells(currentRow, col, currentRow, col + 2);
+      xlSetCell(ws, ws.getCell(currentRow, col).address, sub, { size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue });
+      xlSetCell(ws, ws.getCell(currentRow + 1, col).address, c1, { size: 8, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue, rotation: 90 });
+      xlSetCell(ws, ws.getCell(currentRow + 1, col + 1).address, c2, { size: 8, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue, rotation: 90 });
+      xlSetCell(ws, ws.getCell(currentRow + 1, col + 2).address, 'المجموع', { size: 8, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue, rotation: 90 });
+      col += 3;
+    });
+    
+    ws.mergeCells(currentRow, col, currentRow + 1, col);
+    xlSetCell(ws, ws.getCell(currentRow, col).address, 'المجموع', { size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue });
+    col++;
+    
+    if (showResult) {
+      ws.mergeCells(currentRow, col, currentRow + 1, col);
+      xlSetCell(ws, ws.getCell(currentRow, col).address, 'النتيجة', { size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue });
+      col++;
+    }
+    
+    if (showRank) {
+      ws.mergeCells(currentRow, col, currentRow + 1, col);
+      xlSetCell(ws, ws.getCell(currentRow, col).address, 'الترتيب', { size: 10, bold: true, color: 'FFFFFFFF', fill: XL_ARGB.headerBlue });
+    }
+    
+    // ═══ صفوف الطلاب (لهذه الصفحة فقط) ═══
+    let dataRow = currentRow + 2;
+    const globalStartIndex = pageIdx * PER_PAGE;
+    pageStudents.forEach((st, idx) => {
+      ws.getRow(dataRow).height = 20;
+      const globalIdx = globalStartIndex + idx + 1;
+      const sSubjects = getSubjectsForClass(st.class);
+      let totalAll = 0, sp = true;
+      let c = 1;
+      
+      xlSetCell(ws, ws.getCell(dataRow, c).address, globalIdx, { size: 10, bold: true });
+      c++;
+      xlSetCell(ws, ws.getCell(dataRow, c).address, st.name, {
+        size: 10, bold: true,
+        alignment: { horizontal: 'right', vertical: 'middle' }
+      });
+      c++;
+      
+      sSubjects.forEach(sub => {
+        const e1 = getStudentGradeExam1(st.id, year, semester, st.class, sub);
+        const e2 = getStudentGradeExam2(st.id, year, semester, st.class, sub);
+        totalAll += e1 + e2;
+        if (e1 + e2 < 25) sp = false;
+        xlSetCell(ws, ws.getCell(dataRow, c).address, e1, { size: 10 });
+        xlSetCell(ws, ws.getCell(dataRow, c + 1).address, e2, { size: 10 });
+        xlSetCell(ws, ws.getCell(dataRow, c + 2).address, e1 + e2, { size: 10, bold: true });
+        c += 3;
+      });
+      
+      xlSetCell(ws, ws.getCell(dataRow, c).address, totalAll, { size: 10, bold: true, fill: XL_ARGB.primaryLight });
+      c++;
+      
+      if (showResult) {
+        xlSetCell(ws, ws.getCell(dataRow, c).address, sp ? 'ناجح' : 'راسب', {
+          size: 10, bold: true,
+          color: sp ? XL_ARGB.green : XL_ARGB.red,
+          fill: sp ? 'FFE3F5E9' : 'FFFDE8E8'
+        });
+        c++;
+      }
+      
+      if (showRank) {
+        const rk = rankMap[st.id] || '-';
+        let rankFill = XL_ARGB.yellow, rankColor = 'FFB8860B';
+        if (rk === 1) { rankFill = XL_ARGB.gold; rankColor = 'FF000000'; }
+        else if (rk === 2) { rankFill = XL_ARGB.silver; rankColor = 'FF000000'; }
+        else if (rk === 3) { rankFill = XL_ARGB.bronze; rankColor = 'FFFFFFFF'; }
+        xlSetCell(ws, ws.getCell(dataRow, c).address, rk, { size: 10, bold: true, color: rankColor, fill: rankFill });
+      }
+      
+      dataRow++;
+    });
+    
+    // ═══ التذييل (التوقيعات) ═══
+    xlBuildFooter(ws, dataRow, nCols);
   });
   
-  // ===== التذييل (التوقيعات) =====
-  xlBuildFooter(ws, dataRow, nCols);
-  
-  // حفظ الملف
   const fileName = `تقرير_${sl}_${year}_${new Date().toLocaleDateString('ar-EG').replace(/\//g, '-')}.xlsx`;
   if (await xlSaveWorkbook(wb, fileName)) {
-    showToast('📊 تم تصدير التقرير بتنسيق كامل');
+    showToast(`📊 تم تصدير ${pages.length} صفحة بنجاح`);
   }
 }
 
